@@ -1,6 +1,6 @@
 # Feature inventory and evidence matrix
 
-**Last source snapshot:** 2026-11-20, versionName **2.7.2**
+**Last source snapshot:** 2026-11-29, versionName **3.0.0**
 
 **Status meanings:** *Source-observed* = code/assets or existing tests identified; **not** equivalent to device testing, release acceptance or global efficacy. Update each row when semantics or implementation changes; create new rows for new features.
 

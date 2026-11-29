@@ -10,8 +10,8 @@ Read directly from **checked-out** Gradle, not README version claims.
 | `minSdk` | `26` |
 | `targetSdk` | `36` |
 | `compileSdk` | `37` |
-| `versionCode` | `38` |
-| `versionName` | `2.7.2` |
+| `versionCode` | `39` |
+| `versionName` | `3.0.0` |
 
 ## Version catalog `[versions]`
 

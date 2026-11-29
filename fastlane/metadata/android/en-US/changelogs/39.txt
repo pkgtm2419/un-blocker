@@ -1,0 +1,10 @@
+v3.0.0 (versionCode 39) — Insights, Onboarding, Adaptive UI & Localization
+
+Highlights in v3.0.0:
+• Statistics Dashboard: 7/30-day query bar chart, block rate, top 10 blocked domains, and per-list hit totals
+• Guided 7-Step Setup: Privacy overview, permissions, preset picker with OEM guidance, and opt-in locale regional list suggestions
+• Transport Auto-Pause: Auto-pause DNS filtering on Wi-Fi or mobile data with zero location permission while keeping the VPN connected
+• Personalization & Accessibility: Light, Dark, and AMOLED black themes, Material You dynamic color (Android 12+), 6 WCAG-AA accent palettes, TalkBack semantics & live announcements, 48 dp touch targets
+• Adaptive Tablet & Landscape UI: NavigationRail and side-by-side two-pane Settings and Logs views at 600 dp+ widths
+• Per-App Localization: System default, English, and Hindi (with Android 13+ System App Language support)
+• Complete v2.9–v2.10 platform refresh: Exceptions CRUD & rule tester, decision explainer ("Why?"), UPSTREAM_FAIL tracking, CSV/JSON export & SAF backup, split-tunnel app exclusions, Quick Settings tile, shortcuts, widget, and opt-in token-gated automation

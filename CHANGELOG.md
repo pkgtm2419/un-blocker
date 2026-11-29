@@ -12,7 +12,7 @@ Versioning follows the `versionName` / `versionCode` declared in `app/build.grad
 
 ---
 
-## [Unreleased]
+## [3.0.0] - 2026-11-29
 
 ### Added
 

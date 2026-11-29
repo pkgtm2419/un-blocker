@@ -10,7 +10,7 @@
 | `fastlane/metadata/android/en-US/title.txt` | ✅ Created |
 | `fastlane/metadata/android/en-US/short_description.txt` | ✅ Created (≤80 chars) |
 | `fastlane/metadata/android/en-US/full_description.txt` | ✅ Created |
-| `fastlane/metadata/android/en-US/changelogs/38.txt` | ✅ Created (versionCode 38) |
+| `fastlane/metadata/android/en-US/changelogs/39.txt` | ✅ Created (versionCode 39) |
 | `fastlane/metadata/android/en-US/images/phoneScreenshots/` | ⚠ Placeholder dir created — owner must add ≥3 screenshots |
 | `fastlane/Appfile` | ✅ Created |
 | `fastlane/Fastfile` | ✅ Created |
@@ -73,17 +73,17 @@ RepoType: git
 Repo: https://github.com/pkgtm2419/un-blocker
 
 Builds:
-  - versionName: 2.7.2
-    versionCode: 38
-    commit: v2.7.2
+  - versionName: 3.0.0
+    versionCode: 39
+    commit: v3.0.0
     subdir: app
     gradle:
       - release
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 2.7.2
-CurrentVersionCode: 38
+CurrentVersion: 3.0.0
+CurrentVersionCode: 39
 ```
 
 > Adjust `commit:` to the exact tag or SHA of the release commit before submitting.
@@ -92,7 +92,7 @@ CurrentVersionCode: 38
 
 - [ ] Add ≥3 phone screenshots to `fastlane/metadata/android/en-US/images/phoneScreenshots/`
 - [ ] Verify no proprietary dependency (run command above)
-- [ ] Tag the release commit as `v2.7.2` on GitHub
+- [ ] Tag the release commit as `v3.0.0` on GitHub
 - [ ] Run reproducible-build check and document result
 - [ ] Confirm `AndroidManifest.xml` has no `uses-sdk minSdkVersion` below 26
 - [ ] Sign and upload the release APK to GitHub Releases

@@ -52,8 +52,8 @@ android {
         applicationId = "com.unblocker.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "2.7.2"
+        versionCode = 39
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -154,7 +154,7 @@ kotlin {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            val vName = output.versionName.orNull ?: "2.7.2"
+            val vName = output.versionName.orNull ?: "3.0.0"
             (output as? com.android.build.api.variant.impl.VariantOutputImpl)?.outputFileName?.set(
                 "ub-blocker-$vName.apk",
             )

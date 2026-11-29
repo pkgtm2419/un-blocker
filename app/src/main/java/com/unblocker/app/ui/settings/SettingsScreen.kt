@@ -129,7 +129,7 @@ fun SettingsScreen(
         remember {
             runCatching {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
-            }.getOrNull() ?: "2.7.2"
+            }.getOrNull() ?: "3.0.0"
         }
 
     var activeSectionSlug by rememberSaveable {

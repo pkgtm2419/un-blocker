@@ -10,6 +10,7 @@ Files matching `*Test.kt`; presence does not indicate tests passed.
 | `app/src/androidTest/java/com/unblocker/app/LocalPrivacyAndVpnTest.kt` | instrumentation |
 | `app/src/androidTest/java/com/unblocker/app/VpnNetworkRegressionTest.kt` | instrumentation |
 | `app/src/androidTest/java/com/unblocker/app/ui/AccessibilitySemanticsTest.kt` | instrumentation |
+| `app/src/androidTest/java/com/unblocker/app/ui/AdaptiveWidthLayoutTest.kt` | instrumentation |
 | `app/src/androidTest/java/com/unblocker/app/ui/ExceptionsScreenTest.kt` | instrumentation |
 | `app/src/androidTest/java/com/unblocker/app/ui/MainScreenNavigationTest.kt` | instrumentation |
 | `app/src/androidTest/java/com/unblocker/app/ui/PseudoLocaleRenderTest.kt` | instrumentation |
@@ -102,6 +103,7 @@ Files matching `*Test.kt`; presence does not indicate tests passed.
 | `app/src/test/java/com/unblocker/app/services/VpnDiagnosticsTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/VpnRoutePolicyTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/VpnSessionStateTest.kt` | unit |
+| `app/src/test/java/com/unblocker/app/ui/adaptive/AdaptiveWindowPolicyTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/learn/LearnApplyRulesTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/learn/LearnCategorizerTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/logs/DecisionExplainerTest.kt` | unit |

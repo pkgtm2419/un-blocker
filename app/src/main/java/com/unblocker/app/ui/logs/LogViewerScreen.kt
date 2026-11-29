@@ -10,8 +10,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Clear
@@ -39,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.unblocker.app.R
+import com.unblocker.app.ui.adaptive.AdaptiveLayoutPolicy
+import com.unblocker.app.ui.adaptive.LocalWindowDimensions
 import com.unblocker.app.ui.components.HaikeiAtmosphericBackground
 import com.unblocker.app.ui.components.SkeuomorphicCard
 import com.unblocker.app.ui.theme.AdBlockedRed
@@ -143,515 +147,567 @@ fun LogViewerScreen(
     }
 
     val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val dimensions = LocalWindowDimensions.current
+    val useTwoPane = AdaptiveLayoutPolicy.useTwoPaneDetail(dimensions.widthClass)
 
-    HaikeiAtmosphericBackground {
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = statusBarPadding + 16.dp,
-                        bottom = contentPadding.calculateBottomPadding() + 80.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                // Skeuomorphic Header Card
-                item {
-                    SkeuomorphicCard(
-                        shape = RoundedCornerShape(24.dp),
-                        elevation = 6.dp,
+    val listPane: @Composable (Modifier) -> Unit = { listModifier ->
+        LazyColumn(
+            modifier = listModifier,
+            contentPadding =
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = statusBarPadding + 16.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 80.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Skeuomorphic Header Card
+            item {
+                SkeuomorphicCard(
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = 6.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.logs_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                letterSpacing = 0.5.sp,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.logs_counts_header,
+                                        totalDomains,
+                                        totalCalls,
+                                        totalBlocked,
+                                    ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .padding(end = 12.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.logs_title),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    letterSpacing = 0.5.sp,
-                                    modifier = Modifier.semantics { heading() },
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text =
-                                        stringResource(
-                                            R.string.logs_counts_header,
-                                            totalDomains,
-                                            totalCalls,
-                                            totalBlocked,
-                                        ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color =
+                            Surface(
+                                shape = CircleShape,
+                                color =
+                                    if (isLoggingPaused) {
+                                        Color(
+                                            0x33EF4444,
+                                        )
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                border =
+                                    BorderStroke(
+                                        1.dp,
                                         if (isLoggingPaused) {
                                             Color(
-                                                0x33EF4444,
+                                                0x66EF4444,
                                             )
                                         } else {
-                                            MaterialTheme.colorScheme.surfaceVariant
+                                            MaterialTheme.colorScheme.outlineVariant
                                         },
-                                    border =
-                                        BorderStroke(
-                                            1.dp,
+                                    ),
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { viewModel.toggleLoggingPaused() },
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isLoggingPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                        contentDescription =
+                                            stringResource(
+                                                if (isLoggingPaused) {
+                                                    R.string.logs_resume_desc
+                                                } else {
+                                                    R.string.logs_pause_desc
+                                                },
+                                            ),
+                                        tint =
                                             if (isLoggingPaused) {
                                                 Color(
-                                                    0x66EF4444,
+                                                    0xFFEF4444,
                                                 )
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        val timestamp =
+                                            SimpleDateFormat(
+                                                "yyyyMMdd_HHmmss",
+                                                Locale.US,
+                                            ).format(Date())
+                                        exportLauncher.launch("unblocker_export_$timestamp.csv")
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = stringResource(R.string.logs_export_csv),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { viewModel.pruneExpiredLogs() },
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CleaningServices,
+                                        contentDescription = stringResource(R.string.logs_prune_expired_desc),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { showClearConfirmDialog = true },
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DeleteSweep,
+                                        contentDescription = stringResource(R.string.logs_clear_history),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    ) {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.logs_protection_summary,
+                                    summary.dnsQueries,
+                                    summary.blockedDnsQueries,
+                                ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+
+                    if (isLoggingPaused) {
+                        val isDark = LocalIsDarkTheme.current
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isDark) Color(0x26EF4444) else Color(0xFFFEE2E2),
+                            border = BorderStroke(1.dp, if (isDark) Color(0x66EF4444) else Color(0xFFFCA5A5)),
+                        ) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Pause,
+                                    contentDescription = null,
+                                    tint = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.logs_logging_paused),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Skeuomorphic Search and Filters Card
+            item {
+                SkeuomorphicCard(
+                    shape = RoundedCornerShape(22.dp),
+                    elevation = 4.dp,
+                ) {
+                    // Search Bar
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.setSearchQuery(it) },
+                        placeholder = {
+                            Text(
+                                stringResource(R.string.logs_search_placeholder),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                    Icon(
+                                        Icons.Default.Clear,
+                                        contentDescription = stringResource(R.string.action_clear_search),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
+                                unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                focusedTrailingIconColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                cursorColor = MaterialTheme.colorScheme.primary,
+                            ),
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Filter & Sort Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(
+                                selected = filter == LogFilter.ALL,
+                                onClick = { viewModel.setFilter(LogFilter.ALL) },
+                                label = { Text(stringResource(R.string.logs_filter_all)) },
+                                shape = CircleShape,
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                border =
+                                    FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = filter == LogFilter.ALL,
+                                        borderColor =
+                                            if (filter ==
+                                                LogFilter.ALL
+                                            ) {
+                                                MaterialTheme.colorScheme.primary
                                             } else {
                                                 MaterialTheme.colorScheme.outlineVariant
                                             },
-                                        ),
-                                    modifier = Modifier.size(48.dp),
-                                ) {
-                                    IconButton(
-                                        onClick = { viewModel.toggleLoggingPaused() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isLoggingPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                            contentDescription =
-                                                stringResource(
-                                                    if (isLoggingPaused) {
-                                                        R.string.logs_resume_desc
-                                                    } else {
-                                                        R.string.logs_pause_desc
-                                                    },
-                                                ),
-                                            tint =
-                                                if (isLoggingPaused) {
-                                                    Color(
-                                                        0xFFEF4444,
-                                                    )
-                                                } else {
-                                                    MaterialTheme.colorScheme.primary
-                                                },
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.size(48.dp),
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            val timestamp =
-                                                SimpleDateFormat(
-                                                    "yyyyMMdd_HHmmss",
-                                                    Locale.US,
-                                                ).format(Date())
-                                            exportLauncher.launch("unblocker_export_$timestamp.csv")
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = stringResource(R.string.logs_export_csv),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.size(48.dp),
-                                ) {
-                                    IconButton(
-                                        onClick = { viewModel.pruneExpiredLogs() },
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.CleaningServices,
-                                            contentDescription = stringResource(R.string.logs_prune_expired_desc),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.size(48.dp),
-                                ) {
-                                    IconButton(
-                                        onClick = { showClearConfirmDialog = true },
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.DeleteSweep,
-                                            contentDescription = stringResource(R.string.logs_clear_history),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.logs_protection_summary,
-                                        summary.dnsQueries,
-                                        summary.blockedDnsQueries,
                                     ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(10.dp),
+                            )
+                            FilterChip(
+                                selected = filter == LogFilter.BLOCKED,
+                                onClick = { viewModel.setFilter(LogFilter.BLOCKED) },
+                                label = { Text(stringResource(R.string.logs_filter_blocked)) },
+                                shape = CircleShape,
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = AdBlockedRed.copy(alpha = 0.25f),
+                                        selectedLabelColor = AdBlockedRed,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                border =
+                                    FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = filter == LogFilter.BLOCKED,
+                                        borderColor =
+                                            if (filter ==
+                                                LogFilter.BLOCKED
+                                            ) {
+                                                AdBlockedRed
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                    ),
+                            )
+                            FilterChip(
+                                selected = filter == LogFilter.ALLOWED,
+                                onClick = { viewModel.setFilter(LogFilter.ALLOWED) },
+                                label = { Text(stringResource(R.string.logs_filter_allowed)) },
+                                shape = CircleShape,
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = AllowedGreen.copy(alpha = 0.25f),
+                                        selectedLabelColor = AllowedGreen,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                border =
+                                    FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = filter == LogFilter.ALLOWED,
+                                        borderColor =
+                                            if (filter ==
+                                                LogFilter.ALLOWED
+                                            ) {
+                                                AllowedGreen
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                    ),
+                            )
+                            FilterChip(
+                                selected = filter == LogFilter.FAILED,
+                                onClick = { viewModel.setFilter(LogFilter.FAILED) },
+                                label = { Text(stringResource(R.string.logs_filter_failed)) },
+                                shape = CircleShape,
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Color(0x33F59E0B),
+                                        selectedLabelColor = Color(0xFFB45309),
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                border =
+                                    FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = filter == LogFilter.FAILED,
+                                        borderColor =
+                                            if (filter == LogFilter.FAILED) {
+                                                Color(0xFFF59E0B)
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                    ),
                             )
                         }
 
-                        if (isLoggingPaused) {
-                            val isDark = LocalIsDarkTheme.current
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isDark) Color(0x26EF4444) else Color(0xFFFEE2E2),
-                                border = BorderStroke(1.dp, if (isDark) Color(0x66EF4444) else Color(0xFFFCA5A5)),
+                        // Sort toggle button
+                        TextButton(
+                            onClick = {
+                                viewModel.setSort(
+                                    if (sort == LogSort.RECENT) LogSort.MOST_CALLS else LogSort.RECENT,
+                                )
+                            },
+                        ) {
+                            Text(
+                                text = if (sort == LogSort.RECENT) "Sort: Recent" else "Sort: Most calls",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Domain List Rows
+            if (selectedDomains.isNotEmpty()) {
+                item {
+                    val visibleDomains = domainStats.take(150).map { it.domain }
+                    SkeuomorphicCard(shape = RoundedCornerShape(18.dp), elevation = 4.dp) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Text(
+                                    text = stringResource(R.string.logs_selected_count, selectedDomains.size),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = { viewModel.selectVisibleDomains(visibleDomains) }) {
+                                        Text(stringResource(R.string.logs_select_all))
+                                    }
+                                    TextButton(onClick = { viewModel.clearSelection() }) {
+                                        Text(stringResource(R.string.logs_clear_selection))
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = { viewModel.batchAllowSelected() },
+                                    modifier = Modifier.weight(1f),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Pause,
-                                        contentDescription = null,
-                                        tint = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626),
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.logs_logging_paused),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B),
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
+                                    Text(stringResource(R.string.logs_batch_allow))
+                                }
+                                Button(
+                                    onClick = { viewModel.batchBlockSelected() },
+                                    colors =
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.error,
+                                        ),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.logs_batch_block), color = Color.White)
+                                }
+                                TextButton(
+                                    onClick = { viewModel.batchResetSelected() },
+                                ) {
+                                    Text(stringResource(R.string.logs_batch_reset))
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                // Skeuomorphic Search and Filters Card
+            if (domainStats.isEmpty()) {
                 item {
-                    SkeuomorphicCard(
-                        shape = RoundedCornerShape(22.dp),
-                        elevation = 4.dp,
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        // Search Bar
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { viewModel.setSearchQuery(it) },
-                            placeholder = {
+                        Text(
+                            text =
+                                stringResource(
+                                    if (searchQuery.isEmpty()) {
+                                        R.string.logs_empty_all
+                                    } else {
+                                        R.string.logs_empty_search
+                                    },
+                                ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                val selectionMode = selectedDomains.isNotEmpty()
+                items(domainStats.take(150), key = { it.domain }) { stat ->
+                    DomainStatCard(
+                        stat = stat,
+                        isExpanded = expandedDomain == stat.domain,
+                        events = if (expandedDomain == stat.domain) domainEvents else emptyList(),
+                        onToggleExpand = { viewModel.toggleExpandDomain(stat.domain) },
+                        onAllow = { viewModel.allowDomain(stat.domain) },
+                        onBlock = { viewModel.blockDomain(stat.domain) },
+                        onReset = { viewModel.resetDomain(stat.domain) },
+                        onAllowWholeSite = { viewModel.allowWholeSite(stat.domain) },
+                        onProtectDomain = { viewModel.protectDomain(stat.domain) },
+                        isSelected = selectedDomains.contains(stat.domain),
+                        selectionMode = selectionMode,
+                        onToggleSelect = { viewModel.toggleSelectDomain(stat.domain) },
+                    )
+                }
+            }
+        }
+    }
+
+    HaikeiAtmosphericBackground {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (useTwoPane) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    listPane(Modifier.weight(0.55f).fillMaxHeight())
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val selectedStat =
+                        remember(domainStats, expandedDomain) {
+                            domainStats.firstOrNull { it.domain == expandedDomain }
+                        }
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(0.45f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = statusBarPadding + 16.dp,
+                                    bottom = contentPadding.calculateBottomPadding() + 80.dp,
+                                ),
+                    ) {
+                        if (selectedStat != null) {
+                            SkeuomorphicCard(shape = RoundedCornerShape(22.dp), elevation = 4.dp) {
+                                ConnectionDetailBody(
+                                    stat = selectedStat,
+                                    events = domainEvents,
+                                    onAllow = { viewModel.allowDomain(selectedStat.domain) },
+                                    onBlock = { viewModel.blockDomain(selectedStat.domain) },
+                                    onAllowWholeSite = { viewModel.allowWholeSite(selectedStat.domain) },
+                                    onProtectDomain = { viewModel.protectDomain(selectedStat.domain) },
+                                    onReset = { viewModel.resetDomain(selectedStat.domain) },
+                                )
+                            }
+                        } else {
+                            SkeuomorphicCard(shape = RoundedCornerShape(22.dp), elevation = 4.dp) {
                                 Text(
-                                    stringResource(R.string.logs_search_placeholder),
+                                    text = stringResource(R.string.logs_detail_pane_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                        Icon(
-                                            Icons.Default.Clear,
-                                            contentDescription = stringResource(R.string.action_clear_search),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = CircleShape,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors =
-                                OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    focusedTrailingIconColor = MaterialTheme.colorScheme.onSurface,
-                                    unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                    cursorColor = MaterialTheme.colorScheme.primary,
-                                ),
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Filter & Sort Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilterChip(
-                                    selected = filter == LogFilter.ALL,
-                                    onClick = { viewModel.setFilter(LogFilter.ALL) },
-                                    label = { Text(stringResource(R.string.logs_filter_all)) },
-                                    shape = CircleShape,
-                                    colors =
-                                        FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                    border =
-                                        FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = filter == LogFilter.ALL,
-                                            borderColor =
-                                                if (filter ==
-                                                    LogFilter.ALL
-                                                ) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                },
-                                        ),
-                                )
-                                FilterChip(
-                                    selected = filter == LogFilter.BLOCKED,
-                                    onClick = { viewModel.setFilter(LogFilter.BLOCKED) },
-                                    label = { Text(stringResource(R.string.logs_filter_blocked)) },
-                                    shape = CircleShape,
-                                    colors =
-                                        FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = AdBlockedRed.copy(alpha = 0.25f),
-                                            selectedLabelColor = AdBlockedRed,
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                    border =
-                                        FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = filter == LogFilter.BLOCKED,
-                                            borderColor =
-                                                if (filter ==
-                                                    LogFilter.BLOCKED
-                                                ) {
-                                                    AdBlockedRed
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                },
-                                        ),
-                                )
-                                FilterChip(
-                                    selected = filter == LogFilter.ALLOWED,
-                                    onClick = { viewModel.setFilter(LogFilter.ALLOWED) },
-                                    label = { Text(stringResource(R.string.logs_filter_allowed)) },
-                                    shape = CircleShape,
-                                    colors =
-                                        FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = AllowedGreen.copy(alpha = 0.25f),
-                                            selectedLabelColor = AllowedGreen,
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                    border =
-                                        FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = filter == LogFilter.ALLOWED,
-                                            borderColor =
-                                                if (filter ==
-                                                    LogFilter.ALLOWED
-                                                ) {
-                                                    AllowedGreen
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                },
-                                        ),
-                                )
-                                FilterChip(
-                                    selected = filter == LogFilter.FAILED,
-                                    onClick = { viewModel.setFilter(LogFilter.FAILED) },
-                                    label = { Text(stringResource(R.string.logs_filter_failed)) },
-                                    shape = CircleShape,
-                                    colors =
-                                        FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = Color(0x33F59E0B),
-                                            selectedLabelColor = Color(0xFFB45309),
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                    border =
-                                        FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = filter == LogFilter.FAILED,
-                                            borderColor =
-                                                if (filter == LogFilter.FAILED) {
-                                                    Color(0xFFF59E0B)
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                },
-                                        ),
-                                )
-                            }
-
-                            // Sort toggle button
-                            TextButton(
-                                onClick = {
-                                    viewModel.setSort(
-                                        if (sort == LogSort.RECENT) LogSort.MOST_CALLS else LogSort.RECENT,
-                                    )
-                                },
-                            ) {
-                                Text(
-                                    text = if (sort == LogSort.RECENT) "Sort: Recent" else "Sort: Most calls",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp,
-                                )
                             }
                         }
                     }
                 }
-
-                // Domain List Rows
-                if (selectedDomains.isNotEmpty()) {
-                    item {
-                        val visibleDomains = domainStats.take(150).map { it.domain }
-                        SkeuomorphicCard(shape = RoundedCornerShape(18.dp), elevation = 4.dp) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.logs_selected_count, selectedDomains.size),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        TextButton(onClick = { viewModel.selectVisibleDomains(visibleDomains) }) {
-                                            Text(stringResource(R.string.logs_select_all))
-                                        }
-                                        TextButton(onClick = { viewModel.clearSelection() }) {
-                                            Text(stringResource(R.string.logs_clear_selection))
-                                        }
-                                    }
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { viewModel.batchAllowSelected() },
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(stringResource(R.string.logs_batch_allow))
-                                    }
-                                    Button(
-                                        onClick = { viewModel.batchBlockSelected() },
-                                        colors =
-                                            ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.error,
-                                            ),
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text(stringResource(R.string.logs_batch_block), color = Color.White)
-                                    }
-                                    TextButton(
-                                        onClick = { viewModel.batchResetSelected() },
-                                    ) {
-                                        Text(stringResource(R.string.logs_batch_reset))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (domainStats.isEmpty()) {
-                    item {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        if (searchQuery.isEmpty()) {
-                                            R.string.logs_empty_all
-                                        } else {
-                                            R.string.logs_empty_search
-                                        },
-                                    ),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                } else {
-                    val selectionMode = selectedDomains.isNotEmpty()
-                    items(domainStats.take(150), key = { it.domain }) { stat ->
-                        DomainStatCard(
-                            stat = stat,
-                            isExpanded = expandedDomain == stat.domain,
-                            events = if (expandedDomain == stat.domain) domainEvents else emptyList(),
-                            onToggleExpand = { viewModel.toggleExpandDomain(stat.domain) },
-                            onAllow = { viewModel.allowDomain(stat.domain) },
-                            onBlock = { viewModel.blockDomain(stat.domain) },
-                            onReset = { viewModel.resetDomain(stat.domain) },
-                            onAllowWholeSite = { viewModel.allowWholeSite(stat.domain) },
-                            onProtectDomain = { viewModel.protectDomain(stat.domain) },
-                            isSelected = selectedDomains.contains(stat.domain),
-                            selectionMode = selectionMode,
-                            onToggleSelect = { viewModel.toggleSelectDomain(stat.domain) },
-                        )
-                    }
-                }
+            } else {
+                listPane(Modifier.fillMaxSize())
             }
             SnackbarHost(
                 hostState = snackbarHostState,

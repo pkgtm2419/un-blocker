@@ -7,8 +7,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
@@ -16,13 +19,18 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
@@ -34,6 +42,8 @@ import androidx.navigation.navArgument
 import com.unblocker.app.R
 import com.unblocker.app.data.preferences.FilteringPreferences
 import com.unblocker.app.services.QuickStartManager
+import com.unblocker.app.ui.adaptive.AdaptiveLayoutPolicy
+import com.unblocker.app.ui.adaptive.LocalWindowDimensions
 import com.unblocker.app.ui.components.FloatingPillNavBar
 import com.unblocker.app.ui.components.NavItem
 import com.unblocker.app.ui.exceptions.ExceptionsScreen
@@ -167,10 +177,19 @@ fun MainScreen(
             NavItem(title = stringResource(R.string.nav_settings), icon = Icons.Filled.Settings),
         )
 
+    val dimensions = com.unblocker.app.ui.adaptive.LocalWindowDimensions.current
+    val useRail =
+        com.unblocker.app.ui.adaptive.AdaptiveLayoutPolicy
+            .useNavigationRail(dimensions.widthClass)
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val contentPadding = PaddingValues(bottom = 64.dp + 16.dp + navBarBottomInset)
+    val contentPadding =
+        if (useRail) {
+            PaddingValues(bottom = 16.dp + navBarBottomInset)
+        } else {
+            PaddingValues(bottom = 64.dp + 16.dp + navBarBottomInset)
+        }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val navGraphContent: @Composable () -> Unit = {
         Surface(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
@@ -309,19 +328,60 @@ fun MainScreen(
                 }
             }
         }
+    }
 
-        if (showBottomBar) {
-            FloatingPillNavBar(
-                items = navItems,
-                selectedItem = selectedTabIndex,
-                onItemSelected = { index ->
-                    val dest = UnblockerDestinations.topLevelTabs.getOrNull(index)
-                    if (dest != null) {
-                        navigateToTopLevelTab(dest.toNavRoute())
+    if (useRail) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (showBottomBar) {
+                NavigationRail(
+                    modifier = Modifier.testTag("adaptive_nav_rail"),
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    navItems.forEachIndexed { index, item ->
+                        NavigationRailItem(
+                            selected = selectedTabIndex == index,
+                            onClick = {
+                                val dest = UnblockerDestinations.topLevelTabs.getOrNull(index)
+                                if (dest != null) {
+                                    navigateToTopLevelTab(dest.toNavRoute())
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.title,
+                                )
+                            },
+                            label = { Text(item.title) },
+                        )
                     }
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                navGraphContent()
+            }
+        }
+    } else {
+        Box(modifier = Modifier.fillMaxSize()) {
+            navGraphContent()
+
+            if (showBottomBar) {
+                FloatingPillNavBar(
+                    items = navItems,
+                    selectedItem = selectedTabIndex,
+                    onItemSelected = { index ->
+                        val dest = UnblockerDestinations.topLevelTabs.getOrNull(index)
+                        if (dest != null) {
+                            navigateToTopLevelTab(dest.toNavRoute())
+                        }
+                    },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .testTag("compact_bottom_nav"),
+                )
+            }
         }
     }
 }

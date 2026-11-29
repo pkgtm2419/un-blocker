@@ -94,4 +94,3 @@ fun ProvideAdaptiveWindow(content: @Composable () -> Unit) {
         }
     }
 }
-

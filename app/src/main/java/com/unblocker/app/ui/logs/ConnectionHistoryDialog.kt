@@ -166,374 +166,363 @@ fun ConnectionDetailBody(
                 .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-                // Connection Overview Summary Card
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isDark) Slate800 else Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = stringResource(R.string.logs_history_overview),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            MetricCell(label = stringResource(R.string.logs_history_total_queries), value = "${stat.callCount}")
-                            MetricCell(label = stringResource(R.string.logs_filter_allowed), value = "${stat.allowedCount}", color = AllowedGreen)
-                            MetricCell(label = stringResource(R.string.logs_filter_blocked), value = "${stat.blockedCount}", color = AdBlockedRed)
-                            if (stat.failCount > 0L) {
-                                MetricCell(
-                                    label = stringResource(R.string.logs_history_failed_kpi),
-                                    value = "${stat.failCount}",
-                                    color = Color(0xFFF59E0B),
-                                )
-                            } else {
-                                val blockRate =
-                                    if (stat.callCount > 0) {
-                                        stat.blockedCount * 100 / stat.callCount
-                                    } else {
-                                        0
-                                    }
-                                MetricCell(label = stringResource(R.string.logs_history_block_rate), value = "$blockRate%")
-                            }
-                        }
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = if (isDark) Slate700 else Color(0xFFE2E8F0),
-                        )
-
-                        val firstSeenText =
-                            if (stat.firstSeen > 0) {
-                                shortDateFormat.format(Date(stat.firstSeen))
-                            } else {
-                                stringResource(R.string.logs_history_unknown)
-                            }
-                        val lastSeenText =
-                            if (stat.lastSeen > 0) {
-                                shortDateFormat.format(Date(stat.lastSeen))
-                            } else {
-                                stringResource(R.string.logs_history_unknown)
-                            }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.logs_history_first_seen, firstSeenText),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.logs_history_last_seen, lastSeenText),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-
-                val explanation = remember(stat) { DecisionExplainer.explain(stat) }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isDark) Slate800 else Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.logs_why_section_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = stringResource(R.string.logs_why_outcome_label, stringResource(explanation.outcomeTitleRes)),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(explanation.reasonTitleRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(explanation.reasonDetailRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (stat.lastRule.isNotBlank()) {
-                            Text(
-                                text = stringResource(R.string.logs_why_rule_label, stat.lastRule),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (stat.lastSource.isNotBlank()) {
-                            Text(
-                                text = stringResource(R.string.logs_why_source_label, stat.lastSource),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (stat.lastNetworkType.isNotBlank()) {
-                            Text(
-                                text = stringResource(R.string.logs_why_network_label, stat.lastNetworkType),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-
-                // Table View of Events
+        // Connection Overview Summary Card
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (isDark) Slate800 else Color(0xFFF8FAFC),
+            border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFE2E8F0)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 Text(
-                    text = stringResource(R.string.logs_history_table_title, events.size),
+                    text = stringResource(R.string.logs_history_overview),
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-
-                if (events.isEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isDark) Slate900 else Color(0xFFF1F5F9),
-                        border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.logs_history_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(12.dp),
-                            textAlign = TextAlign.Center,
-                            fontSize = 11.sp,
-                        )
-                    }
-                } else {
-                    // Table Layout Container
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFCBD5E1)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // Table Header Row
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .background(if (isDark) Slate800 else Color(0xFFE2E8F0))
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "#",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.width(26.dp),
-                                )
-                                Text(
-                                    text = stringResource(R.string.logs_history_col_datetime),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    text = stringResource(R.string.logs_history_col_decision),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.width(68.dp),
-                                    textAlign = TextAlign.End,
-                                )
-                            }
-
-                            HorizontalDivider(color = if (isDark) Slate700 else Color(0xFFCBD5E1))
-
-                            // Table Data Rows
-                            events.forEachIndexed { index, event ->
-                                val isEven = index % 2 == 0
-                                val rowBg =
-                                    if (isEven) {
-                                        if (isDark) Slate900 else Color.White
-                                    } else {
-                                        if (isDark) Slate800.copy(alpha = 0.5f) else Color(0xFFF8FAFC)
-                                    }
-
-                                Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .background(rowBg)
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "${index + 1}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.width(26.dp),
-                                    )
-                                    Text(
-                                        text = fullDateFormat.format(Date(event.ts)),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    val isFailed =
-                                        event.decision ==
-                                            com.unblocker.data.db.entity.DomainStatEntity.OUTCOME_UPSTREAM_FAIL
-                                    val isBlocked = event.decision == 1
-                                    val badgeColor =
-                                        when {
-                                            isFailed -> Color(0xFFF59E0B)
-                                            isBlocked -> AdBlockedRed
-                                            else -> AllowedGreen
-                                        }
-                                    Surface(
-                                        shape = RoundedCornerShape(4.dp),
-                                        color = badgeColor.copy(alpha = 0.15f),
-                                        border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f)),
-                                        modifier = Modifier.width(68.dp),
-                                    ) {
-                                        Text(
-                                            text =
-                                                when {
-                                                    isFailed -> stringResource(R.string.logs_history_decision_failed)
-                                                    isBlocked -> stringResource(R.string.logs_history_decision_blocked)
-                                                    else -> stringResource(R.string.logs_history_decision_allowed)
-                                                },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 9.sp,
-                                            color = badgeColor,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(vertical = 2.dp),
-                                        )
-                                    }
-                                }
-                                if (index < events.lastIndex) {
-                                    HorizontalDivider(
-                                        color = if (isDark) Slate800 else Color(0xFFF1F5F9),
-                                        thickness = 0.5.dp,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (onAllow != null || onBlock != null || onAllowWholeSite != null || onProtectDomain != null || onReset != null) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.logs_detail_quick_actions_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        val allowTint = if (isDark) AllowedGreen else Color(0xFF047857)
-                        if (onAllow != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    onAllow()
-                                    onDismiss()
-                                },
-                                border = BorderStroke(1.dp, allowTint),
-                            ) {
-                                Text(stringResource(R.string.logs_action_always_allow), color = allowTint)
-                            }
-                        }
-                        if (onAllowWholeSite != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    onAllowWholeSite()
-                                    onDismiss()
-                                },
-                            ) {
-                                Text(stringResource(R.string.logs_detail_action_allow_site))
-                            }
-                        }
-                        if (onProtectDomain != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    onProtectDomain()
-                                    onDismiss()
-                                },
-                            ) {
-                                Text(stringResource(R.string.logs_detail_action_protect_site))
-                            }
-                        }
-                        if (onBlock != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    onBlock()
-                                    onDismiss()
-                                },
-                                border = BorderStroke(1.dp, AdBlockedRed),
-                            ) {
-                                Text(stringResource(R.string.logs_action_block_domain), color = AdBlockedRed)
-                            }
-                        }
-                        if (onReset != null) {
-                            TextButton(
-                                onClick = {
-                                    onReset()
-                                    onDismiss()
-                                },
-                            ) {
-                                Text(stringResource(R.string.logs_action_reset))
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(R.string.action_close),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    MetricCell(label = stringResource(R.string.logs_history_total_queries), value = "${stat.callCount}")
+                    MetricCell(label = stringResource(R.string.logs_filter_allowed), value = "${stat.allowedCount}", color = AllowedGreen)
+                    MetricCell(label = stringResource(R.string.logs_filter_blocked), value = "${stat.blockedCount}", color = AdBlockedRed)
+                    if (stat.failCount > 0L) {
+                        MetricCell(
+                            label = stringResource(R.string.logs_history_failed_kpi),
+                            value = "${stat.failCount}",
+                            color = Color(0xFFF59E0B),
+                        )
+                    } else {
+                        val blockRate =
+                            if (stat.callCount > 0) {
+                                stat.blockedCount * 100 / stat.callCount
+                            } else {
+                                0
+                            }
+                        MetricCell(label = stringResource(R.string.logs_history_block_rate), value = "$blockRate%")
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = if (isDark) Slate700 else Color(0xFFE2E8F0),
+                )
+
+                val firstSeenText =
+                    if (stat.firstSeen > 0) {
+                        shortDateFormat.format(Date(stat.firstSeen))
+                    } else {
+                        stringResource(R.string.logs_history_unknown)
+                    }
+                val lastSeenText =
+                    if (stat.lastSeen > 0) {
+                        shortDateFormat.format(Date(stat.lastSeen))
+                    } else {
+                        stringResource(R.string.logs_history_unknown)
+                    }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.logs_history_first_seen, firstSeenText),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.logs_history_last_seen, lastSeenText),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        },
-    )
+        }
+
+        val explanation = remember(stat) { DecisionExplainer.explain(stat) }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (isDark) Slate800 else Color(0xFFF8FAFC),
+            border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFE2E8F0)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.logs_why_section_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.logs_why_outcome_label, stringResource(explanation.outcomeTitleRes)),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(explanation.reasonTitleRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(explanation.reasonDetailRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (stat.lastRule.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.logs_why_rule_label, stat.lastRule),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (stat.lastSource.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.logs_why_source_label, stat.lastSource),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (stat.lastNetworkType.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.logs_why_network_label, stat.lastNetworkType),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        // Table View of Events
+        Text(
+            text = stringResource(R.string.logs_history_table_title, events.size),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        if (events.isEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (isDark) Slate900 else Color(0xFFF1F5F9),
+                border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFE2E8F0)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.logs_history_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp),
+                    textAlign = TextAlign.Center,
+                    fontSize = 11.sp,
+                )
+            }
+        } else {
+            // Table Layout Container
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFCBD5E1)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Table Header Row
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(if (isDark) Slate800 else Color(0xFFE2E8F0))
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "#",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.width(26.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.logs_history_col_datetime),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(R.string.logs_history_col_decision),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.width(68.dp),
+                            textAlign = TextAlign.End,
+                        )
+                    }
+
+                    HorizontalDivider(color = if (isDark) Slate700 else Color(0xFFCBD5E1))
+
+                    // Table Data Rows
+                    events.forEachIndexed { index, event ->
+                        val isEven = index % 2 == 0
+                        val rowBg =
+                            if (isEven) {
+                                if (isDark) Slate900 else Color.White
+                            } else {
+                                if (isDark) Slate800.copy(alpha = 0.5f) else Color(0xFFF8FAFC)
+                            }
+
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(rowBg)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(26.dp),
+                            )
+                            Text(
+                                text = fullDateFormat.format(Date(event.ts)),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            val isFailed =
+                                event.decision ==
+                                    com.unblocker.data.db.entity.DomainStatEntity.OUTCOME_UPSTREAM_FAIL
+                            val isBlocked = event.decision == 1
+                            val badgeColor =
+                                when {
+                                    isFailed -> Color(0xFFF59E0B)
+                                    isBlocked -> AdBlockedRed
+                                    else -> AllowedGreen
+                                }
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = badgeColor.copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f)),
+                                modifier = Modifier.width(68.dp),
+                            ) {
+                                Text(
+                                    text =
+                                        when {
+                                            isFailed -> stringResource(R.string.logs_history_decision_failed)
+                                            isBlocked -> stringResource(R.string.logs_history_decision_blocked)
+                                            else -> stringResource(R.string.logs_history_decision_allowed)
+                                        },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 9.sp,
+                                    color = badgeColor,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 2.dp),
+                                )
+                            }
+                        }
+                        if (index < events.lastIndex) {
+                            HorizontalDivider(
+                                color = if (isDark) Slate800 else Color(0xFFF1F5F9),
+                                thickness = 0.5.dp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (onAllow != null || onBlock != null || onAllowWholeSite != null || onProtectDomain != null || onReset != null) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.logs_detail_quick_actions_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val allowTint = if (isDark) AllowedGreen else Color(0xFF047857)
+                if (onAllow != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onAllow()
+                            onDismissAfterAction()
+                        },
+                        border = BorderStroke(1.dp, allowTint),
+                    ) {
+                        Text(stringResource(R.string.logs_action_always_allow), color = allowTint)
+                    }
+                }
+                if (onAllowWholeSite != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onAllowWholeSite()
+                            onDismissAfterAction()
+                        },
+                    ) {
+                        Text(stringResource(R.string.logs_detail_action_allow_site))
+                    }
+                }
+                if (onProtectDomain != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onProtectDomain()
+                            onDismissAfterAction()
+                        },
+                    ) {
+                        Text(stringResource(R.string.logs_detail_action_protect_site))
+                    }
+                }
+                if (onBlock != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onBlock()
+                            onDismissAfterAction()
+                        },
+                        border = BorderStroke(1.dp, AdBlockedRed),
+                    ) {
+                        Text(stringResource(R.string.logs_action_block_domain), color = AdBlockedRed)
+                    }
+                }
+                if (onReset != null) {
+                    TextButton(
+                        onClick = {
+                            onReset()
+                            onDismissAfterAction()
+                        },
+                    ) {
+                        Text(stringResource(R.string.logs_action_reset))
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**

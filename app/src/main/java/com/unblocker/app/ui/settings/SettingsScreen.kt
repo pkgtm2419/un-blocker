@@ -372,340 +372,394 @@ fun SettingsScreen(
     }
 
     val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val horizontalPadding = if (dimensions.widthClass != WindowWidthClass.COMPACT) 32.dp else 16.dp
+    val horizontalPadding = if (dimensions.widthClass != WindowWidthClass.COMPACT) 24.dp else 16.dp
+    val useTwoPane =
+        com.unblocker.app.ui.adaptive.AdaptiveLayoutPolicy
+            .useTwoPaneDetail(dimensions.widthClass)
+
+    val renderOverviewPane: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.settings_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = if (isDark) Slate800 else Color(0xFFF1F5F9),
+                border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFCBD5E1)),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_version_badge, versionName),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text(stringResource(R.string.settings_search_placeholder)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(
+                            imageVector = Icons.Default.Clear,
+                            contentDescription = stringResource(R.string.action_clear_search),
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                ),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+        )
+
+        val filtered =
+            SettingsSectionCatalog.filterSections(
+                query = searchQuery,
+                titleForSection = { resources.getString(it.titleRes) },
+                subtitleForSection = { resources.getString(it.subtitleRes) },
+            )
+
+        if (filtered.isEmpty()) {
+            Text(
+                text = stringResource(R.string.settings_search_empty, searchQuery),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+        } else {
+            SettingsSectionGroup.entries.forEach { group ->
+                val groupSections = filtered.filter { it.group == group }
+                if (groupSections.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(group.titleRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .semantics { heading() },
+                        )
+
+                        groupSections.forEach { section ->
+                            SettingsSectionSummaryCard(
+                                section = section,
+                                badgeText =
+                                    sectionBadgeText(
+                                        section = section,
+                                        versionName = versionName,
+                                        isQueryLoggingPaused = isQueryLoggingPaused,
+                                        tierName = filteringTier.name,
+                                    ),
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    activeSectionSlug = section.slug
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val renderDetailBody: @Composable (SettingsSection) -> Unit = { targetSection ->
+        when (targetSection) {
+            SettingsSection.PROTECTION -> {
+                ProtectionSectionContent(
+                    filteringTier = filteringTier,
+                    onTierSelected = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        preferences.setFilteringTier(it)
+                    },
+                    adBlockingEnabled = adBlockingEnabled,
+                    onAdBlockingChanged = { preferences.setAdBlockingEnabled(it) },
+                    adultBlockingEnabled = adultBlockingEnabled,
+                    onAdultBlockingChanged = { preferences.setAdultBlockingEnabled(it) },
+                    blockingMode = blockingMode,
+                    onBlockingModeSelected = { preferences.setBlockingMode(it) },
+                    autoPauseOnWifi = autoPauseOnWifi,
+                    onAutoPauseOnWifiChanged = { enabled ->
+                        preferences.setAutoPauseOnWifi(enabled)
+                        UnblockerVpnService.refreshStatusIfActive(context)
+                    },
+                    autoPauseOnCellular = autoPauseOnCellular,
+                    onAutoPauseOnCellularChanged = { enabled ->
+                        preferences.setAutoPauseOnCellular(enabled)
+                        UnblockerVpnService.refreshStatusIfActive(context)
+                    },
+                )
+            }
+
+            SettingsSection.FILTERS -> {
+                FiltersSectionContent(onNavigateToExtensions = onNavigateToExtensions)
+            }
+
+            SettingsSection.RULES -> {
+                RulesSectionContent(
+                    onNavigateToExceptions = onNavigateToExceptions,
+                    excludedAppsCount = excludedPackages.size,
+                    onManageExcludedApps = { showExcludedAppsDialog = true },
+                )
+            }
+
+            SettingsSection.LEARNING -> {
+                LearningSectionContent(
+                    daysSinceInstall = preferences.getDaysSinceInstall(),
+                    blockAnalyticsBreakage = blockAnalyticsBreakage,
+                    onBlockAnalyticsBreakageChanged = { preferences.setBlockAnalyticsBreakage(it) },
+                    onNavigateToStatistics = onNavigateToStatistics,
+                )
+            }
+
+            SettingsSection.PRIVACY -> {
+                PrivacySectionContent(
+                    isQueryLoggingPaused = isQueryLoggingPaused,
+                    onQueryLoggingPausedChanged = { preferences.setQueryLoggingPaused(it) },
+                    hideFromRecents = hideFromRecents,
+                    onHideFromRecentsChanged = { preferences.setHideFromRecents(it) },
+                    onExportCsv = {
+                        val timestamp =
+                            java.text
+                                .SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
+                                .format(java.util.Date())
+                        exportLauncher.launch("unblocker_export_$timestamp.csv")
+                    },
+                    onExportJson = {
+                        val timestamp =
+                            java.text
+                                .SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
+                                .format(java.util.Date())
+                        exportJsonLauncher.launch("unblocker_export_$timestamp.json")
+                    },
+                    onRequestClearHistory = { showClearConfirmDialog = true },
+                    onBackupSettings = {
+                        val timestamp =
+                            java.text
+                                .SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
+                                .format(java.util.Date())
+                        backupLauncher.launch("unblocker_backup_$timestamp.json")
+                    },
+                    onRestoreSettings = {
+                        restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                    },
+                )
+            }
+
+            SettingsSection.AUTOMATION -> {
+                AutomationSectionContent(
+                    isDark = isDark,
+                    autoRestartOnBoot = autoRestartOnBoot,
+                    onAutoRestartOnBootChanged = { preferences.setAutoRestartOnBoot(it) },
+                    healthCheckMinutes = healthCheckMinutes,
+                    automationEnabled = automationEnabled,
+                    onAutomationEnabledChanged = { preferences.setAutomationEnabled(it) },
+                    automationToken = automationToken,
+                    onCopyAutomationToken = {
+                        val cm =
+                            context.getSystemService(
+                                android.content.Context.CLIPBOARD_SERVICE,
+                            ) as? android.content.ClipboardManager
+                        cm?.setPrimaryClip(
+                            android.content.ClipData.newPlainText(
+                                "unblocker_automation_token",
+                                automationToken,
+                            ),
+                        )
+                        Toast
+                            .makeText(
+                                context,
+                                resources.getString(R.string.settings_automation_token_copied),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                    },
+                    onRegenerateAutomationToken = {
+                        preferences.regenerateAutomationToken()
+                    },
+                )
+            }
+
+            SettingsSection.APPEARANCE -> {
+                AppearanceSectionContent(
+                    themeMode = themeMode,
+                    onThemeModeSelected = { preferences.setThemeMode(it) },
+                    dynamicColorEnabled = dynamicColorEnabled,
+                    onDynamicColorChanged = { preferences.setDynamicColorEnabled(it) },
+                    accentPalette = accentPalette,
+                    onAccentSelected = { preferences.setAccentPalette(it) },
+                    onOpenBeyondDnsGuide = { showBeyondDnsDialog = true },
+                    onNavigateToOnboarding = onNavigateToOnboarding,
+                )
+            }
+
+            SettingsSection.HEALTH -> {
+                HealthSectionContent(
+                    isDark = isDark,
+                    serviceStatus = serviceStatus,
+                    isPrivateDnsActive = isPrivateDnsActive,
+                    privateDnsServerName = privateDnsServerName,
+                    posture = posture,
+                    onRefreshPosture = { postureRefreshTrigger++ },
+                    onOpenNetworkSettings = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_WIRELESS_SETTINGS).apply {
+                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                },
+                            )
+                        }
+                    },
+                    onOpenVpnSettings = {
+                        runCatching {
+                            context.startActivity(SystemHardeningChecker.createVpnSettingsIntent())
+                        }
+                    },
+                )
+            }
+
+            SettingsSection.ABOUT -> {
+                AboutSectionContent(
+                    versionName = versionName,
+                    onNavigateToAbout = onNavigateToAbout,
+                    onOpenRepository = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/pkgtm2419/un-blocker"),
+                                ).apply {
+                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+        }
+    }
 
     HaikeiAtmosphericBackground {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = horizontalPadding,
-                            end = horizontalPadding,
-                            top = statusBarPadding + 16.dp,
-                            bottom = contentPadding.calculateBottomPadding() + 88.dp,
-                        ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (activeSection == null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+            if (useTwoPane) {
+                val detailTarget = activeSection ?: SettingsSection.PROTECTION
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = statusBarPadding + 16.dp,
+                                bottom = contentPadding.calculateBottomPadding() + 16.dp,
+                            ),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(0.44f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        renderOverviewPane()
+                    }
+                    Column(
+                        modifier = Modifier.weight(0.56f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Column {
                             Text(
-                                text = stringResource(R.string.settings_title),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.semantics { heading() },
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.settings_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isDark) Slate800 else Color(0xFFF1F5F9),
-                            border = BorderStroke(1.dp, if (isDark) Slate700 else Color(0xFFCBD5E1)),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_version_badge, versionName),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { Text(stringResource(R.string.settings_search_placeholder)) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Clear,
-                                        contentDescription = stringResource(R.string.action_clear_search),
-                                    )
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        colors =
-                            OutlinedTextFieldDefaults.colors(
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            ),
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                    )
-
-                    val filtered =
-                        SettingsSectionCatalog.filterSections(
-                            query = searchQuery,
-                            titleForSection = { resources.getString(it.titleRes) },
-                            subtitleForSection = { resources.getString(it.subtitleRes) },
-                        )
-
-                    if (filtered.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.settings_search_empty, searchQuery),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 24.dp),
-                        )
-                    } else {
-                        SettingsSectionGroup.entries.forEach { group ->
-                            val groupSections = filtered.filter { it.group == group }
-                            if (groupSections.isNotEmpty()) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(group.titleRes),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier =
-                                            Modifier
-                                                .padding(horizontal = 4.dp)
-                                                .semantics { heading() },
-                                    )
-
-                                    groupSections.forEach { section ->
-                                        SettingsSectionSummaryCard(
-                                            section = section,
-                                            badgeText =
-                                                sectionBadgeText(
-                                                    section = section,
-                                                    versionName = versionName,
-                                                    isQueryLoggingPaused = isQueryLoggingPaused,
-                                                    tierName = filteringTier.name,
-                                                ),
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                activeSectionSlug = section.slug
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { activeSectionSlug = null }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(activeSection.titleRes),
+                                text = stringResource(detailTarget.titleRes),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.semantics { heading() },
                             )
                             Text(
-                                text = stringResource(activeSection.subtitleRes),
+                                text = stringResource(detailTarget.subtitleRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        renderDetailBody(detailTarget)
                     }
-
-                    Box(modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp)) {
-                        when (activeSection) {
-                            SettingsSection.PROTECTION -> {
-                                ProtectionSectionContent(
-                                    filteringTier = filteringTier,
-                                    onTierSelected = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        preferences.setFilteringTier(it)
-                                    },
-                                    adBlockingEnabled = adBlockingEnabled,
-                                    onAdBlockingChanged = { preferences.setAdBlockingEnabled(it) },
-                                    adultBlockingEnabled = adultBlockingEnabled,
-                                    onAdultBlockingChanged = { preferences.setAdultBlockingEnabled(it) },
-                                    blockingMode = blockingMode,
-                                    onBlockingModeSelected = { preferences.setBlockingMode(it) },
-                                    autoPauseOnWifi = autoPauseOnWifi,
-                                    onAutoPauseOnWifiChanged = { enabled ->
-                                        preferences.setAutoPauseOnWifi(enabled)
-                                        UnblockerVpnService.refreshStatusIfActive(context)
-                                    },
-                                    autoPauseOnCellular = autoPauseOnCellular,
-                                    onAutoPauseOnCellularChanged = { enabled ->
-                                        preferences.setAutoPauseOnCellular(enabled)
-                                        UnblockerVpnService.refreshStatusIfActive(context)
-                                    },
+                }
+            } else {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = statusBarPadding + 16.dp,
+                                bottom = contentPadding.calculateBottomPadding() + 88.dp,
+                            ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (activeSection == null) {
+                        renderOverviewPane()
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = { activeSectionSlug = null }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.action_back),
+                                    tint = MaterialTheme.colorScheme.onBackground,
                                 )
                             }
-
-                            SettingsSection.FILTERS -> {
-                                FiltersSectionContent(onNavigateToExtensions = onNavigateToExtensions)
-                            }
-
-                            SettingsSection.RULES -> {
-                                RulesSectionContent(
-                                    onNavigateToExceptions = onNavigateToExceptions,
-                                    excludedAppsCount = excludedPackages.size,
-                                    onManageExcludedApps = { showExcludedAppsDialog = true },
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(activeSection.titleRes),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                                Text(
+                                    text = stringResource(activeSection.subtitleRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                        }
 
-                            SettingsSection.LEARNING -> {
-                                LearningSectionContent(
-                                    daysSinceInstall = preferences.getDaysSinceInstall(),
-                                    blockAnalyticsBreakage = blockAnalyticsBreakage,
-                                    onBlockAnalyticsBreakageChanged = { preferences.setBlockAnalyticsBreakage(it) },
-                                    onNavigateToStatistics = onNavigateToStatistics,
-                                )
-                            }
-
-                            SettingsSection.PRIVACY -> {
-                                PrivacySectionContent(
-                                    isQueryLoggingPaused = isQueryLoggingPaused,
-                                    onQueryLoggingPausedChanged = { preferences.setQueryLoggingPaused(it) },
-                                    hideFromRecents = hideFromRecents,
-                                    onHideFromRecentsChanged = { preferences.setHideFromRecents(it) },
-                                    onExportCsv = {
-                                        val timestamp =
-                                            java.text
-                                                .SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
-                                                .format(java.util.Date())
-                                        exportLauncher.launch("unblocker_export_$timestamp.csv")
-                                    },
-                                    onExportJson = {
-                                        val timestamp =
-                                            java.text
-                                                .SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
-                                                .format(java.util.Date())
-                                        exportJsonLauncher.launch("unblocker_export_$timestamp.json")
-                                    },
-                                    onRequestClearHistory = { showClearConfirmDialog = true },
-                                    onBackupSettings = {
-                                        val timestamp =
-                                            java.text
-                                                .SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
-                                                .format(java.util.Date())
-                                        backupLauncher.launch("unblocker_backup_$timestamp.json")
-                                    },
-                                    onRestoreSettings = {
-                                        restoreLauncher.launch(arrayOf("application/json", "*/*"))
-                                    },
-                                )
-                            }
-
-                            SettingsSection.AUTOMATION -> {
-                                AutomationSectionContent(
-                                    isDark = isDark,
-                                    autoRestartOnBoot = autoRestartOnBoot,
-                                    onAutoRestartOnBootChanged = { preferences.setAutoRestartOnBoot(it) },
-                                    healthCheckMinutes = healthCheckMinutes,
-                                    automationEnabled = automationEnabled,
-                                    onAutomationEnabledChanged = { preferences.setAutomationEnabled(it) },
-                                    automationToken = automationToken,
-                                    onCopyAutomationToken = {
-                                        val cm =
-                                            context.getSystemService(
-                                                android.content.Context.CLIPBOARD_SERVICE,
-                                            ) as? android.content.ClipboardManager
-                                        cm?.setPrimaryClip(
-                                            android.content.ClipData.newPlainText(
-                                                "unblocker_automation_token",
-                                                automationToken,
-                                            ),
-                                        )
-                                        Toast
-                                            .makeText(
-                                                context,
-                                                resources.getString(R.string.settings_automation_token_copied),
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                    },
-                                    onRegenerateAutomationToken = {
-                                        preferences.regenerateAutomationToken()
-                                    },
-                                )
-                            }
-
-                            SettingsSection.APPEARANCE -> {
-                                AppearanceSectionContent(
-                                    themeMode = themeMode,
-                                    onThemeModeSelected = { preferences.setThemeMode(it) },
-                                    dynamicColorEnabled = dynamicColorEnabled,
-                                    onDynamicColorChanged = { preferences.setDynamicColorEnabled(it) },
-                                    accentPalette = accentPalette,
-                                    onAccentSelected = { preferences.setAccentPalette(it) },
-                                    onOpenBeyondDnsGuide = { showBeyondDnsDialog = true },
-                                    onNavigateToOnboarding = onNavigateToOnboarding,
-                                )
-                            }
-
-                            SettingsSection.HEALTH -> {
-                                HealthSectionContent(
-                                    isDark = isDark,
-                                    serviceStatus = serviceStatus,
-                                    isPrivateDnsActive = isPrivateDnsActive,
-                                    privateDnsServerName = privateDnsServerName,
-                                    posture = posture,
-                                    onRefreshPosture = { postureRefreshTrigger++ },
-                                    onOpenNetworkSettings = {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Settings.ACTION_WIRELESS_SETTINGS).apply {
-                                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                                },
-                                            )
-                                        }
-                                    },
-                                    onOpenVpnSettings = {
-                                        runCatching {
-                                            context.startActivity(SystemHardeningChecker.createVpnSettingsIntent())
-                                        }
-                                    },
-                                )
-                            }
-
-                            SettingsSection.ABOUT -> {
-                                AboutSectionContent(
-                                    versionName = versionName,
-                                    onNavigateToAbout = onNavigateToAbout,
-                                    onOpenRepository = {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(
-                                                    Intent.ACTION_VIEW,
-                                                    Uri.parse("https://github.com/pkgtm2419/un-blocker"),
-                                                ).apply {
-                                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                                },
-                                            )
-                                        }
-                                    },
-                                )
-                            }
+                        Box(modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp)) {
+                            renderDetailBody(activeSection)
                         }
                     }
                 }

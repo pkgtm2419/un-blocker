@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RocketLaunch
@@ -40,25 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unblocker.app.R
-
-/**
- * Destination for local query statistics and rule-source attribution (WP-11; full charts in WP-40).
- */
-@Composable
-fun StatisticsScreen(
-    onNavigateBack: () -> Unit,
-    onOpenLogs: () -> Unit = {},
-) {
-    SecondaryDestinationScaffold(
-        title = stringResource(R.string.stats_title),
-        icon = Icons.Default.BarChart,
-        headline = stringResource(R.string.stats_headline),
-        description = stringResource(R.string.stats_description),
-        primaryActionLabel = stringResource(R.string.stats_action),
-        onPrimaryAction = onOpenLogs,
-        onNavigateBack = onNavigateBack,
-    )
-}
 
 /**
  * Destination for the guided onboarding flow (WP-11; 7-step setup in WP-41).

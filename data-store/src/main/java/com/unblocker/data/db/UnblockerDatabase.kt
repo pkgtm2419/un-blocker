@@ -5,11 +5,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.unblocker.data.db.converter.DateConverters
 import com.unblocker.data.db.dao.BlockRuleDao
+import com.unblocker.data.db.dao.DailyStatDao
 import com.unblocker.data.db.dao.DnsLogDao
 import com.unblocker.data.db.dao.DomainLogDao
 import com.unblocker.data.db.dao.UserRuleDao
 import com.unblocker.data.db.dao.WhitelistDao
 import com.unblocker.data.db.entity.BlockRuleEntity
+import com.unblocker.data.db.entity.DailyStatEntity
 import com.unblocker.data.db.entity.DnsLogEntity
 import com.unblocker.data.db.entity.DomainEventEntity
 import com.unblocker.data.db.entity.DomainStatEntity
@@ -17,7 +19,8 @@ import com.unblocker.data.db.entity.UserRuleEntity
 import com.unblocker.data.db.entity.WhitelistEntity
 
 /**
- * Room schema version 3 for library rules, legacy DNS logs, readable domain statistics, and user exceptions.
+ * Room schema version 5 for library rules, legacy DNS logs, readable domain statistics,
+ * user exceptions, and daily traffic aggregates.
  */
 @Database(
     entities = [
@@ -27,8 +30,9 @@ import com.unblocker.data.db.entity.WhitelistEntity
         DomainStatEntity::class,
         DomainEventEntity::class,
         UserRuleEntity::class,
+        DailyStatEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(DateConverters::class)
@@ -67,6 +71,13 @@ abstract class UnblockerDatabase : RoomDatabase() {
      * @return DAO owned by this database instance.
      */
     abstract fun userRuleDao(): UserRuleDao
+
+    /**
+     * Accesses daily traffic aggregate rows (WP-40 / F40).
+     *
+     * @return DAO owned by this database instance.
+     */
+    abstract fun dailyStatDao(): DailyStatDao
 
     /**
      * Stable database file identifier.

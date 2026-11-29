@@ -96,6 +96,7 @@ object QueryLogSink {
 
     private val queue = ArrayBlockingQueue<LogItem>(QUEUE_CAPACITY)
     private var dao: DomainLogDao? = null
+    private var dailyDao: com.unblocker.data.db.dao.DailyStatDao? = null
     private val isLoggingPaused = AtomicBoolean(false)
     private val historyMode = AtomicReference(HistoryMode.AGGREGATE_ONLY)
     private var flushJob: Job? = null
@@ -107,10 +108,15 @@ object QueryLogSink {
      * Sets the DAO and starts the process-owned flush worker if it has not been started.
      *
      * @param domainLogDao Storage used for aggregates and optional raw event rows.
+     * @param dailyStatDao Storage for daily query counters (WP-40); may be null before migration.
      */
     @Synchronized
-    fun init(domainLogDao: DomainLogDao) {
+    fun init(
+        domainLogDao: DomainLogDao,
+        dailyStatDao: com.unblocker.data.db.dao.DailyStatDao? = null,
+    ) {
         dao = domainLogDao
+        dailyDao = dailyStatDao
         if (flushJob == null) {
             val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
             flushJob =
@@ -157,6 +163,7 @@ object QueryLogSink {
      */
     fun resetForTesting() {
         queue.clear()
+        dailyDao = null
         isLoggingPaused.set(false)
         historyMode.set(HistoryMode.AGGREGATE_ONLY)
         currentGeneration.set(1L)
@@ -234,6 +241,7 @@ object QueryLogSink {
                 queue.clear()
                 val currentDao = dao ?: return@withLock ClearResult.Failure("DAO uninitialized")
                 currentDao.clearAll()
+                dailyDao?.clearAll()
                 ClearResult.Success
             }
         }
@@ -370,6 +378,38 @@ object QueryLogSink {
             if (shouldStoreEvents && !events.isNullOrEmpty()) {
                 currentDao.insertEvents(events)
             }
+
+            // Roll up daily counters (WP-40 / F40): aggregate per UTC-midnight day epoch in seconds.
+            val currentDailyDao = dailyDao
+            if (currentDailyDao != null) {
+                data class DailyAgg(
+                    var total: Long = 0,
+                    var blocked: Long = 0,
+                    var allowed: Long = 0,
+                    var failed: Long = 0,
+                )
+                val dailyAggregated = HashMap<Long, DailyAgg>()
+                for (item in validItems) {
+                    // Compute UTC midnight in seconds for the item's day.
+                    val dayEpochSec = (item.ts / 86_400_000L) * 86_400L
+                    val dayEntry = dailyAggregated.getOrPut(dayEpochSec) { DailyAgg() }
+                    dayEntry.total++
+                    when (item.outcome) {
+                        com.unblocker.data.db.entity.DomainStatEntity.OUTCOME_UPSTREAM_FAIL -> dayEntry.failed++
+                        com.unblocker.data.db.entity.DomainStatEntity.OUTCOME_BLOCKED -> dayEntry.blocked++
+                        else -> if (item.decision == 1) dayEntry.blocked++ else dayEntry.allowed++
+                    }
+                }
+                for ((dayEpoch, agg) in dailyAggregated) {
+                    currentDailyDao.upsertCounters(
+                        dayEpoch = dayEpoch,
+                        totalDelta = agg.total,
+                        blockedDelta = agg.blocked,
+                        allowedDelta = agg.allowed,
+                        failedDelta = agg.failed,
+                    )
+                }
+            }
         }
     }
 
@@ -388,5 +428,9 @@ object QueryLogSink {
         val thirtyDaysAgo = System.currentTimeMillis() - AGGREGATE_RETENTION_MS
         currentDao.pruneStatsOlderThan(thirtyDaysAgo)
         currentDao.pruneOldestStatsBeyondCap(MAX_RETAINED_AGGREGATES)
+
+        // Prune daily aggregates to 30 days (WP-40 / F40).
+        val thirtyDaysAgoSec = thirtyDaysAgo / 1000L
+        dailyDao?.pruneOlderThan(thirtyDaysAgoSec)
     }
 }

@@ -183,6 +183,8 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsSection.kt` | class | `SettingsSectionGroup` |
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsSection.kt` | class | `SettingsSection` |
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsSection.kt` | object | `SettingsSectionCatalog` |
+| `app/src/main/java/com/unblocker/app/ui/statistics/StatisticsViewModel.kt` | class | `StatisticsUiState` |
+| `app/src/main/java/com/unblocker/app/ui/statistics/StatisticsViewModel.kt` | class | `StatisticsViewModel` |
 | `app/src/main/java/com/unblocker/app/ui/theme/VpnStateColors.kt` | class | `StatePalette` |
 | `app/src/main/java/com/unblocker/app/ui/theme/VpnStateColors.kt` | class | `VpnStateColors` |
 | `app/src/main/java/com/unblocker/app/widgets/ProtectionWidgetProvider.kt` | class | `ProtectionWidgetProvider` |
@@ -198,6 +200,8 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `data-store/src/main/java/com/unblocker/data/db/UnblockerDatabase.kt` | class | `UnblockerDatabase` |
 | `data-store/src/main/java/com/unblocker/data/db/converter/DateConverters.kt` | class | `DateConverters` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/BlockRuleDao.kt` | interface | `BlockRuleDao` |
+| `data-store/src/main/java/com/unblocker/data/db/dao/DailyStatDao.kt` | class | `DailyWindowTotals` |
+| `data-store/src/main/java/com/unblocker/data/db/dao/DailyStatDao.kt` | interface | `DailyStatDao` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/DnsLogDao.kt` | interface | `DnsLogDao` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/DomainLogDao.kt` | class | `DomainLogAggregate` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/DomainLogDao.kt` | class | `DomainStatUpsert` |
@@ -205,6 +209,7 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `data-store/src/main/java/com/unblocker/data/db/dao/UserRuleDao.kt` | interface | `UserRuleDao` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/WhitelistDao.kt` | interface | `WhitelistDao` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/BlockRuleEntity.kt` | class | `BlockRuleEntity` |
+| `data-store/src/main/java/com/unblocker/data/db/entity/DailyStatEntity.kt` | class | `DailyStatEntity` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/DnsLogEntity.kt` | class | `DnsLogEntity` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/DomainEventEntity.kt` | class | `DomainEventEntity` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/DomainStatEntity.kt` | class | `DomainStatEntity` |

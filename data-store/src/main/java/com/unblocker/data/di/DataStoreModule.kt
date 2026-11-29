@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.unblocker.data.db.UnblockerDatabase
 import com.unblocker.data.db.dao.BlockRuleDao
+import com.unblocker.data.db.dao.DailyStatDao
 import com.unblocker.data.db.dao.DnsLogDao
 import com.unblocker.data.db.dao.UserRuleDao
 import com.unblocker.data.db.dao.WhitelistDao
@@ -89,4 +90,14 @@ object DataStoreModule {
     @Provides
     @Singleton
     fun provideUserRuleDao(db: UnblockerDatabase): UserRuleDao = db.userRuleDao()
+
+    /**
+     * Provides the database-owned DailyStat DAO (WP-40 / F40).
+     *
+     * @param db Shared Room database.
+     * @return DAO attached to [db].
+     */
+    @Provides
+    @Singleton
+    fun provideDailyStatDao(db: UnblockerDatabase): DailyStatDao = db.dailyStatDao()
 }

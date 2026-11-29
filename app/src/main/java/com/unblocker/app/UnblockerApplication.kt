@@ -29,6 +29,12 @@ class UnblockerApplication :
     lateinit var domainLogDao: com.unblocker.data.db.dao.DomainLogDao
 
     /**
+     * Daily traffic aggregate DAO supplied to the logging sink (WP-40 / F40).
+     */
+    @Inject
+    lateinit var dailyStatDao: com.unblocker.data.db.dao.DailyStatDao
+
+    /**
      * Migration launched asynchronously after application startup.
      */
     @Inject
@@ -64,7 +70,7 @@ class UnblockerApplication :
         com.unblocker.app.logic.analysis.NeverBlockPolicy
             .load(this)
         com.unblocker.app.data.logs.QueryLogSink
-            .init(domainLogDao)
+            .init(domainLogDao, dailyStatDao)
 
         preferences = FilteringPreferences.getInstance(this)
         com.unblocker.app.data.logs.QueryLogSink

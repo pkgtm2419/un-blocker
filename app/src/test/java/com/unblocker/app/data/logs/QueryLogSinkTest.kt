@@ -1,8 +1,11 @@
 package com.unblocker.app.data.logs
 
 import com.unblocker.app.services.VpnDiagnostics
+import com.unblocker.data.db.dao.DailyStatDao
+import com.unblocker.data.db.dao.DailyWindowTotals
 import com.unblocker.data.db.dao.DomainLogDao
 import com.unblocker.data.db.dao.DomainStatUpsert
+import com.unblocker.data.db.entity.DailyStatEntity
 import com.unblocker.data.db.entity.DomainEventEntity
 import com.unblocker.data.db.entity.DomainStatEntity
 import kotlinx.coroutines.flow.Flow
@@ -137,6 +140,42 @@ class QueryLogSinkTest {
             cleared = true
             clearEvents()
             clearStats()
+        }
+    }
+
+    private class FakeDailyStatDao : DailyStatDao {
+        val buckets = linkedMapOf<Long, DailyStatEntity>()
+        var prunedCutoffDayEpoch: Long? = null
+        var cleared = false
+
+        override suspend fun upsertCounters(
+            dayEpoch: Long,
+            totalDelta: Long,
+            blockedDelta: Long,
+            allowedDelta: Long,
+            failedDelta: Long,
+        ) {
+            val prev = buckets[dayEpoch] ?: DailyStatEntity(dayEpoch = dayEpoch)
+            buckets[dayEpoch] =
+                prev.copy(
+                    total = prev.total + totalDelta,
+                    blocked = prev.blocked + blockedDelta,
+                    allowed = prev.allowed + allowedDelta,
+                    failed = prev.failed + failedDelta,
+                )
+        }
+
+        override fun getDailyStatsFlow(limit: Int): Flow<List<DailyStatEntity>> = emptyFlow()
+
+        override fun getWindowTotalsFlow(limit: Int): Flow<DailyWindowTotals> = emptyFlow()
+
+        override suspend fun pruneOlderThan(cutoffDayEpoch: Long) {
+            prunedCutoffDayEpoch = cutoffDayEpoch
+        }
+
+        override suspend fun clearAll() {
+            cleared = true
+            buckets.clear()
         }
     }
 
@@ -335,5 +374,64 @@ class QueryLogSinkTest {
             assertEquals(DomainStatEntity.OUTCOME_UPSTREAM_FAIL, upsert.lastOutcome)
             assertEquals("upstream_dns", upsert.lastSource)
             assertEquals("wifi", upsert.lastNetworkType)
+        }
+
+    /**
+     * Verifies daily rollup splits across UTC midnight boundaries, prunes 30-day cutoffs, and clears on demand.
+     */
+    @Test
+    fun testDailyRollupSplitsMidnightAndPrunesAndClears() =
+        runBlocking {
+            val fakeDomainDao = FakeDomainLogDao()
+            val fakeDailyDao = FakeDailyStatDao()
+            QueryLogSink.init(fakeDomainDao, fakeDailyDao)
+
+            val day0EndMs = 86_400_000L - 1L
+            val day1StartMs = 86_400_000L
+            val batch =
+                listOf(
+                    QueryLogSink.LogItem(
+                        domain = "allowed.example.com",
+                        decision = 0,
+                        reason = 0,
+                        ts = day0EndMs,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_ALLOWED,
+                    ),
+                    QueryLogSink.LogItem(
+                        domain = "ads.example.com",
+                        decision = 1,
+                        reason = 1,
+                        ts = day1StartMs,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_BLOCKED,
+                    ),
+                    QueryLogSink.LogItem(
+                        domain = "timeout.example.com",
+                        decision = 0,
+                        reason = 2,
+                        ts = day1StartMs + 5000L,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_UPSTREAM_FAIL,
+                    ),
+                )
+            QueryLogSink.flushBatch(batch)
+
+            val day0 = fakeDailyDao.buckets[0L]
+            val day1 = fakeDailyDao.buckets[86_400L]
+            assertEquals(1L, day0?.total)
+            assertEquals(1L, day0?.allowed)
+            assertEquals(0L, day0?.blocked)
+            assertEquals(2L, day1?.total)
+            assertEquals(1L, day1?.blocked)
+            assertEquals(1L, day1?.failed)
+            assertEquals(0L, day1?.allowed)
+
+            QueryLogSink.pruneOldLogs()
+            assertTrue((fakeDailyDao.prunedCutoffDayEpoch ?: 0L) > 0L)
+
+            QueryLogSink.clearHistory()
+            assertTrue(fakeDailyDao.cleared)
+            assertTrue(fakeDailyDao.buckets.isEmpty())
         }
 }

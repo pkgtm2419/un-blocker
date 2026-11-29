@@ -96,4 +96,35 @@ class UnblockerMigrationsTest {
         assertTrue(executedSql.any { it.contains("ADD COLUMN `last_network_type`") })
         assertTrue(executedSql.none { it.contains("DROP TABLE", ignoreCase = true) })
     }
+
+    /**
+     * Verifies that migration 4 to 5 creates the daily_stat table non-destructively (WP-40 / F40).
+     */
+    @Test
+    fun testMigration4To5CreatesDailyStatTable() {
+        assertEquals(4, UnblockerMigrations.MIGRATION_4_5.startVersion)
+        assertEquals(5, UnblockerMigrations.MIGRATION_4_5.endVersion)
+
+        val executedSql = mutableListOf<String>()
+        val db =
+            Proxy.newProxyInstance(
+                SupportSQLiteDatabase::class.java.classLoader,
+                arrayOf(SupportSQLiteDatabase::class.java),
+            ) { _, method, args ->
+                if (method.name == "execSQL" && args != null && args.isNotEmpty()) {
+                    executedSql.add(args[0] as String)
+                }
+                null
+            } as SupportSQLiteDatabase
+
+        UnblockerMigrations.MIGRATION_4_5.migrate(db)
+
+        assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS `daily_stat`") })
+        assertTrue(executedSql.any { it.contains("`day_epoch`") })
+        assertTrue(executedSql.any { it.contains("`total`") })
+        assertTrue(executedSql.any { it.contains("`blocked`") })
+        assertTrue(executedSql.any { it.contains("`allowed`") })
+        assertTrue(executedSql.any { it.contains("`failed`") })
+        assertTrue(executedSql.none { it.contains("DROP TABLE", ignoreCase = true) })
+    }
 }

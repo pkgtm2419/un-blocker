@@ -102,7 +102,33 @@ object UnblockerMigrations {
         }
 
     /**
+     * Adds `daily_stat` table for per-day query aggregates (WP-40 / F40).
+     */
+    val MIGRATION_4_5 =
+        object : Migration(4, 5) {
+            /**
+             * Creates the version 5 `daily_stat` table if absent.
+             *
+             * @param db Connection supplied by Room for the migration transaction.
+             */
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_stat` (
+                        `day_epoch` INTEGER NOT NULL,
+                        `total`     INTEGER NOT NULL DEFAULT 0,
+                        `blocked`   INTEGER NOT NULL DEFAULT 0,
+                        `allowed`   INTEGER NOT NULL DEFAULT 0,
+                        `failed`    INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`day_epoch`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+    /**
      * Explicit migration paths registered by the database provider.
      */
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

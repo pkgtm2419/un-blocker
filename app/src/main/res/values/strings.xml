@@ -407,6 +407,21 @@
     <string name="stats_headline">On-Device Protection Summary</string>
     <string name="stats_description">Daily query trends, block rate percentages, top blocked domains, and per-list hit counters computed strictly on your device within local retention limits.</string>
     <string name="stats_action">View Detailed Domain Logs</string>
+
+    <!-- Statistics screen WP-40 -->
+    <string name="stats_window_7d">7 days</string>
+    <string name="stats_window_30d">30 days</string>
+    <string name="stats_summary_title">Last %1$s summary</string>
+    <string name="stats_total_queries">Total</string>
+    <string name="stats_blocked">Blocked</string>
+    <string name="stats_allowed">Allowed</string>
+    <string name="stats_failed">Failed</string>
+    <string name="stats_block_rate">Block rate</string>
+    <string name="stats_empty_hint">Start the VPN and browse to see statistics here.</string>
+    <string name="stats_chart_title">Daily breakdown</string>
+    <string name="stats_top_blocked_title">Top 10 blocked domains (within retention)</string>
+    <string name="stats_top_blocked_footnote">Source: local domain_stats table (up to 30-day retention, 10 000 domain cap). No data leaves your device.</string>
+    <string name="stats_chart_content_description">Bar chart of DNS queries per day</string>
     <string name="onboarding_title">Guided Setup</string>
     <string name="onboarding_headline">Welcome to Un-Blocker</string>
     <string name="onboarding_description">On-device DNS protection with zero cloud servers and zero telemetry. Choose a curated filter preset in Extensions or start protection from Home.</string>

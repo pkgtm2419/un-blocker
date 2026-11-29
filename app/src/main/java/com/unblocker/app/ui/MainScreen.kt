@@ -46,9 +46,9 @@ import com.unblocker.app.ui.navigation.DeepLinkResult
 import com.unblocker.app.ui.navigation.UnblockerDestinations
 import com.unblocker.app.ui.screens.AboutScreen
 import com.unblocker.app.ui.screens.OnboardingScreen
-import com.unblocker.app.ui.screens.StatisticsScreen
 import com.unblocker.app.ui.screens.UnblockerScreen
 import com.unblocker.app.ui.settings.SettingsScreen
+import com.unblocker.app.ui.statistics.StatisticsScreen
 
 /**
  * Hosts Jetpack Navigation Compose graph, internal `unblocker://` deep-link routing,
@@ -273,7 +273,6 @@ fun MainScreen(
                 composable(route = AppRoute.Statistics.pattern) {
                     StatisticsScreen(
                         onNavigateBack = { navController.popBackStack() },
-                        onOpenLogs = { navigateToTopLevelTab(AppRoute.Logs().toNavRoute()) },
                     )
                 }
 

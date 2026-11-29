@@ -92,6 +92,7 @@ Files matching `*Test.kt`; presence does not indicate tests passed.
 | `app/src/test/java/com/unblocker/app/services/ResolverRegistryTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/SystemHardeningCheckerTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/TileClickDecisionTest.kt` | unit |
+| `app/src/test/java/com/unblocker/app/services/TransportAutoPausePolicyTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/TunResponseWriterTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/TunnelDnsConfigTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/services/TunnelRunTest.kt` | unit |

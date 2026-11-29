@@ -86,14 +86,32 @@ class ProtectionWidgetProvider : AppWidgetProvider() {
         private fun buildViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_protection)
             val status = UnblockerVpnService.session.status.value
-            val isPaused = FilteringPreferences.getInstance(context).isPaused()
+            val prefs = FilteringPreferences.getInstance(context)
+            val autoPausedTransport = prefs.currentAutoPausedTransport()
+            val isPaused = prefs.isPaused()
             val isActive = status == ServiceStatus.RUNNING || status == ServiceStatus.STARTING
 
             val statusLabel =
                 when {
-                    isActive && isPaused -> context.getString(R.string.widget_status_paused)
-                    isActive -> context.getString(R.string.widget_status_active)
-                    else -> context.getString(R.string.widget_status_stopped)
+                    isActive && autoPausedTransport == com.unblocker.app.services.NetworkTransportKind.WIFI -> {
+                        context.getString(R.string.widget_status_autopause_wifi)
+                    }
+
+                    isActive && autoPausedTransport == com.unblocker.app.services.NetworkTransportKind.CELLULAR -> {
+                        context.getString(R.string.widget_status_autopause_cellular)
+                    }
+
+                    isActive && isPaused -> {
+                        context.getString(R.string.widget_status_paused)
+                    }
+
+                    isActive -> {
+                        context.getString(R.string.widget_status_active)
+                    }
+
+                    else -> {
+                        context.getString(R.string.widget_status_stopped)
+                    }
                 }
             val toggleLabel =
                 if (isActive) {

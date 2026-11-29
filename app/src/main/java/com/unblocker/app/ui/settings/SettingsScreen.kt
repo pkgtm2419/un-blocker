@@ -151,6 +151,8 @@ fun SettingsScreen(
     val adBlockingEnabled by preferences.adBlockingEnabled.collectAsState()
     val adultBlockingEnabled by preferences.adultBlockingEnabled.collectAsState()
     val blockingMode by preferences.blockingMode.collectAsState()
+    val autoPauseOnWifi by preferences.autoPauseOnWifi.collectAsState()
+    val autoPauseOnCellular by preferences.autoPauseOnCellular.collectAsState()
     val blockAnalyticsBreakage by preferences.blockAnalyticsBreakage.collectAsState()
     val autoRestartOnBoot by preferences.autoRestartOnBoot.collectAsState()
     val healthCheckMinutes by preferences.healthCheckIntervalMinutes.collectAsState()
@@ -537,6 +539,16 @@ fun SettingsScreen(
                                     onAdultBlockingChanged = { preferences.setAdultBlockingEnabled(it) },
                                     blockingMode = blockingMode,
                                     onBlockingModeSelected = { preferences.setBlockingMode(it) },
+                                    autoPauseOnWifi = autoPauseOnWifi,
+                                    onAutoPauseOnWifiChanged = { enabled ->
+                                        preferences.setAutoPauseOnWifi(enabled)
+                                        UnblockerVpnService.refreshStatusIfActive(context)
+                                    },
+                                    autoPauseOnCellular = autoPauseOnCellular,
+                                    onAutoPauseOnCellularChanged = { enabled ->
+                                        preferences.setAutoPauseOnCellular(enabled)
+                                        UnblockerVpnService.refreshStatusIfActive(context)
+                                    },
                                 )
                             }
 

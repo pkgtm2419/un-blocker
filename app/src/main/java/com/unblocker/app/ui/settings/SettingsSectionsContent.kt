@@ -71,6 +71,10 @@ internal fun ProtectionSectionContent(
     onAdultBlockingChanged: (Boolean) -> Unit,
     blockingMode: BlockingMode,
     onBlockingModeSelected: (BlockingMode) -> Unit,
+    autoPauseOnWifi: Boolean = false,
+    onAutoPauseOnWifiChanged: (Boolean) -> Unit = {},
+    autoPauseOnCellular: Boolean = false,
+    onAutoPauseOnCellularChanged: (Boolean) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         FilteringTierCard(
@@ -117,6 +121,33 @@ internal fun ProtectionSectionContent(
                     title = stringResource(R.string.settings_policy_mode_approved_only),
                     description = stringResource(R.string.settings_policy_mode_approved_only_desc),
                     onClick = { onBlockingModeSelected(BlockingMode.APPROVED_ONLY) },
+                )
+            }
+        }
+
+        SkeuomorphicCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_autopause_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+
+                SettingsToggleRow(
+                    title = stringResource(R.string.settings_autopause_wifi_title),
+                    subtitle = stringResource(R.string.settings_autopause_wifi_subtitle),
+                    checked = autoPauseOnWifi,
+                    onCheckedChange = onAutoPauseOnWifiChanged,
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                SettingsToggleRow(
+                    title = stringResource(R.string.settings_autopause_cellular_title),
+                    subtitle = stringResource(R.string.settings_autopause_cellular_subtitle),
+                    checked = autoPauseOnCellular,
+                    onCheckedChange = onAutoPauseOnCellularChanged,
                 )
             }
         }

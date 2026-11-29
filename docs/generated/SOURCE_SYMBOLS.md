@@ -132,6 +132,9 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `app/src/main/java/com/unblocker/app/services/ResolverRegistry.kt` | class | `ResolverRegistry` |
 | `app/src/main/java/com/unblocker/app/services/SystemHardeningChecker.kt` | class | `HardeningPosture` |
 | `app/src/main/java/com/unblocker/app/services/SystemHardeningChecker.kt` | object | `SystemHardeningChecker` |
+| `app/src/main/java/com/unblocker/app/services/TransportAutoPausePolicy.kt` | class | `NetworkTransportKind` |
+| `app/src/main/java/com/unblocker/app/services/TransportAutoPausePolicy.kt` | class | `TransportTopologyTracker` |
+| `app/src/main/java/com/unblocker/app/services/TransportAutoPausePolicy.kt` | object | `TransportAutoPausePolicy` |
 | `app/src/main/java/com/unblocker/app/services/TunResponseWriter.kt` | class | `TunResponseWriter` |
 | `app/src/main/java/com/unblocker/app/services/TunnelDnsConfig.kt` | object | `TunnelDnsConfig` |
 | `app/src/main/java/com/unblocker/app/services/TunnelRun.kt` | class | `TunnelRun` |

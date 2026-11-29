@@ -39,7 +39,9 @@ class UnblockerTileService : TileService() {
         val tile = qsTile ?: return
         val hasConsent = VpnControlActions.hasVpnConsent(this)
         val status = UnblockerVpnService.session.status.value
-        val isPaused = FilteringPreferences.getInstance(this).isPaused()
+        val prefs = FilteringPreferences.getInstance(this)
+        val autoPausedTransport = prefs.currentAutoPausedTransport()
+        val isPaused = prefs.isPaused()
         val isRunning = status == ServiceStatus.RUNNING || status == ServiceStatus.STARTING
 
         tile.state =
@@ -53,10 +55,29 @@ class UnblockerTileService : TileService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle =
                 when {
-                    !hasConsent -> getString(R.string.qs_tile_subtitle_setup)
-                    isRunning && isPaused -> getString(R.string.qs_tile_subtitle_paused)
-                    isRunning -> getString(R.string.qs_tile_subtitle_active)
-                    else -> getString(R.string.qs_tile_subtitle_off)
+                    !hasConsent -> {
+                        getString(R.string.qs_tile_subtitle_setup)
+                    }
+
+                    isRunning && autoPausedTransport == NetworkTransportKind.WIFI -> {
+                        getString(R.string.qs_tile_subtitle_autopause_wifi)
+                    }
+
+                    isRunning && autoPausedTransport == NetworkTransportKind.CELLULAR -> {
+                        getString(R.string.qs_tile_subtitle_autopause_cellular)
+                    }
+
+                    isRunning && isPaused -> {
+                        getString(R.string.qs_tile_subtitle_paused)
+                    }
+
+                    isRunning -> {
+                        getString(R.string.qs_tile_subtitle_active)
+                    }
+
+                    else -> {
+                        getString(R.string.qs_tile_subtitle_off)
+                    }
                 }
         }
         tile.updateTile()

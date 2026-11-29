@@ -52,7 +52,22 @@ enum class SettingsSection(
         titleRes = R.string.settings_section_protection_title,
         subtitleRes = R.string.settings_section_protection_subtitle,
         icon = Icons.Default.Security,
-        searchKeywords = listOf("tier", "basic", "optimal", "complete", "adult", "18+", "smart", "approved", "policy"),
+        searchKeywords =
+            listOf(
+                "tier",
+                "basic",
+                "optimal",
+                "complete",
+                "adult",
+                "18+",
+                "smart",
+                "approved",
+                "policy",
+                "wifi",
+                "mobile",
+                "cellular",
+                "auto-pause",
+            ),
     ),
     FILTERS(
         slug = "filters",

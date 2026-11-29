@@ -47,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unblocker.app.R
 import com.unblocker.app.data.preferences.FilteringPreferences
+import com.unblocker.app.services.NetworkTransportKind
 import com.unblocker.app.services.QuickStartManager
 import com.unblocker.app.services.ServiceStatus
+import com.unblocker.app.services.TransportAutoPausePolicy
 import com.unblocker.app.services.UnblockerVpnService
 import com.unblocker.app.ui.adaptive.LocalWindowDimensions
 import com.unblocker.app.ui.adaptive.WindowWidthClass
@@ -89,6 +91,15 @@ fun UnblockerScreen(
     val isRunning = serviceStatus == ServiceStatus.RUNNING
 
     val adultBlockingEnabled by preferences.adultBlockingEnabled.collectAsState()
+    val autoPauseOnWifi by preferences.autoPauseOnWifi.collectAsState()
+    val autoPauseOnCellular by preferences.autoPauseOnCellular.collectAsState()
+    val activeTransport by preferences.activeTransport.collectAsState()
+    val autoPausedTransport =
+        TransportAutoPausePolicy.activePausedTransport(
+            effectiveTransport = activeTransport,
+            pauseOnWifi = autoPauseOnWifi,
+            pauseOnCellular = autoPauseOnCellular,
+        )
 
     // Private DNS (system DoT) bypasses the local DNS filter entirely. When active, ads and
     // trackers can leak through even with every extension enabled. Surface an actionable warning.
@@ -292,6 +303,46 @@ fun UnblockerScreen(
 
                 // Private DNS bypass warning: when system Private DNS (DoT) is active, the local
                 // DNS filter cannot see or block those queries. Ads and trackers leak through.
+                if (isRunning && autoPausedTransport != null) {
+                    SkeuomorphicCard(
+                        modifier = Modifier.widthIn(max = 420.dp),
+                        shape = RoundedCornerShape(20.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = Color(0xFFF59E0B),
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text =
+                                        if (autoPausedTransport == NetworkTransportKind.WIFI) {
+                                            stringResource(R.string.qs_tile_subtitle_autopause_wifi)
+                                        } else {
+                                            stringResource(R.string.qs_tile_subtitle_autopause_cellular)
+                                        },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.home_autopause_body),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
                 if (isRunning && isPrivateDnsActive) {
                     SkeuomorphicCard(
                         modifier = Modifier.widthIn(max = 420.dp),

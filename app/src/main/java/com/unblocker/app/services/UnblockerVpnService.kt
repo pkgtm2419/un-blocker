@@ -53,6 +53,7 @@ class UnblockerVpnService : VpnService() {
     }
 
     private lateinit var connectivityManager: ConnectivityManager
+    private val transportTracker = TransportTopologyTracker<Network>()
     private val networkResolvers =
         ResolverRegistry<Network> {
             dnsCache.clear()
@@ -71,9 +72,11 @@ class UnblockerVpnService : VpnService() {
                     refreshNetworkResolvers(network)
                 } else {
                     networkResolvers.remove(network)
+                    transportTracker.onNetworkLost(network, connectivityManager.activeNetwork)
                     if (network == connectivityManager.activeNetwork) {
                         updatePrivateDnsState(null)
                     }
+                    syncObservedTransport()
                 }
             }
 
@@ -84,22 +87,34 @@ class UnblockerVpnService : VpnService() {
                 val capabilities = connectivityManager.getNetworkCapabilities(network)
                 if (capabilities != null && isUsableUnderlyingNetwork(capabilities)) {
                     networkResolvers.update(network, linkProperties.dnsServers)
-                    if (network == connectivityManager.activeNetwork) {
+                    val kind =
+                        TransportAutoPausePolicy.classify(
+                            hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+                            hasCellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+                        )
+                    val isActive = network == connectivityManager.activeNetwork
+                    transportTracker.onUsableNetworkUpdated(network, kind, isActive)
+                    if (isActive) {
                         updatePrivateDnsState(linkProperties)
                     }
+                    syncObservedTransport()
                 } else {
                     networkResolvers.remove(network)
+                    transportTracker.onNetworkLost(network, connectivityManager.activeNetwork)
                     if (network == connectivityManager.activeNetwork) {
                         updatePrivateDnsState(null)
                     }
+                    syncObservedTransport()
                 }
             }
 
             override fun onLost(network: Network) {
                 networkResolvers.remove(network)
+                transportTracker.onNetworkLost(network, connectivityManager.activeNetwork)
                 if (network == connectivityManager.activeNetwork) {
                     updatePrivateDnsState(null)
                 }
+                syncObservedTransport()
             }
         }
 
@@ -179,6 +194,13 @@ class UnblockerVpnService : VpnService() {
         if (ACTION_RESUME_PROTECTION == action) {
             preferences.pauseProtection(0L)
             updateNotification()
+            VpnControlActions.notifySystemSurfaces(this)
+            return START_STICKY
+        }
+        if (ACTION_REFRESH_STATUS == action) {
+            if (activeRun?.running?.get() == true) {
+                updateNotification()
+            }
             VpnControlActions.notifySystemSurfaces(this)
             return START_STICKY
         }
@@ -748,23 +770,46 @@ class UnblockerVpnService : VpnService() {
     private fun refreshNetworkResolvers(network: Network) {
         val capabilities = connectivityManager.getNetworkCapabilities(network)
         val linkProperties = connectivityManager.getLinkProperties(network)
+        val activeNetwork = connectivityManager.activeNetwork
         if (capabilities != null && linkProperties != null && isUsableUnderlyingNetwork(capabilities)) {
             networkResolvers.update(network, linkProperties.dnsServers)
-            if (network == connectivityManager.activeNetwork) {
+            val kind =
+                TransportAutoPausePolicy.classify(
+                    hasWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+                    hasCellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+                )
+            val isActive = network == activeNetwork
+            transportTracker.onUsableNetworkUpdated(network, kind, isActive)
+            if (isActive) {
                 updatePrivateDnsState(linkProperties)
-                activeNetworkType =
-                    when {
-                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-                        else -> "other"
-                    }
             }
         } else {
             networkResolvers.remove(network)
-            if (network == connectivityManager.activeNetwork) {
+            transportTracker.onNetworkLost(network, activeNetwork)
+            if (network == activeNetwork) {
                 updatePrivateDnsState(null)
-                activeNetworkType = ""
             }
+        }
+        syncObservedTransport()
+    }
+
+    private fun syncObservedTransport() {
+        val effective = transportTracker.effectiveTransport()
+        activeNetworkType =
+            when (effective) {
+                NetworkTransportKind.WIFI -> "wifi"
+                NetworkTransportKind.CELLULAR -> "cellular"
+                NetworkTransportKind.OTHER -> "other"
+                null -> ""
+            }
+        val prevAutoPaused = preferences.currentAutoPausedTransport()
+        preferences.setActiveTransport(effective)
+        val nextAutoPaused = preferences.currentAutoPausedTransport()
+        if (prevAutoPaused != nextAutoPaused) {
+            if (activeRun?.running?.get() == true) {
+                updateNotification()
+            }
+            VpnControlActions.notifySystemSurfaces(this)
         }
     }
 
@@ -800,10 +845,12 @@ class UnblockerVpnService : VpnService() {
 
         val isIsolated = preferences.isolatedSessionActive.value
         val isolatedPkg = preferences.isolatedSessionPackage.value
-        val isPaused = preferences.isPaused()
+        val isTimedPaused = preferences.isTimedPauseActive()
+        val autoPausedTransport = preferences.currentAutoPausedTransport()
+        val isPaused = isTimedPaused || autoPausedTransport != null
         val pauseIntent =
             Intent(this, UnblockerVpnService::class.java).apply {
-                action = if (isPaused) ACTION_RESUME_PROTECTION else ACTION_PAUSE_PROTECTION
+                action = if (isTimedPaused) ACTION_RESUME_PROTECTION else ACTION_PAUSE_PROTECTION
             }
         val pausePendingIntent =
             PendingIntent.getService(
@@ -813,13 +860,13 @@ class UnblockerVpnService : VpnService() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val pauseActionTitle =
-            if (isPaused) {
+            if (isTimedPaused) {
                 getString(R.string.notif_action_resume)
             } else {
                 getString(R.string.notif_action_pause_5m)
             }
         val remainingPauseMinutes =
-            if (isPaused) {
+            if (isTimedPaused) {
                 (((preferences.pausedUntil.value - System.currentTimeMillis()).coerceAtLeast(0L) + 59_999L) / 60_000L)
                     .toInt()
                     .coerceAtLeast(1)
@@ -828,14 +875,31 @@ class UnblockerVpnService : VpnService() {
             }
         val statusText =
             when {
-                isIsolated -> getString(R.string.notif_status_isolated, isolatedPkg.orEmpty())
-                isPaused -> getString(R.string.notif_status_paused_minutes, remainingPauseMinutes)
-                else -> getString(R.string.notif_status_active)
+                isIsolated -> {
+                    getString(R.string.notif_status_isolated, isolatedPkg.orEmpty())
+                }
+
+                isTimedPaused -> {
+                    getString(R.string.notif_status_paused_minutes, remainingPauseMinutes)
+                }
+
+                autoPausedTransport == NetworkTransportKind.WIFI -> {
+                    getString(R.string.notif_status_autopause_wifi)
+                }
+
+                autoPausedTransport == NetworkTransportKind.CELLULAR -> {
+                    getString(R.string.notif_status_autopause_cellular)
+                }
+
+                else -> {
+                    getString(R.string.notif_status_active)
+                }
             }
         val subText =
             when {
                 isIsolated -> getString(R.string.notif_sub_isolated)
-                isPaused -> getString(R.string.notif_sub_paused)
+                isTimedPaused -> getString(R.string.notif_sub_paused)
+                autoPausedTransport != null -> getString(R.string.notif_sub_autopause)
                 else -> getString(R.string.notif_sub_active)
             }
 
@@ -896,6 +960,8 @@ class UnblockerVpnService : VpnService() {
         }
 
         stopForeground(STOP_FOREGROUND_REMOVE)
+        transportTracker.clear()
+        runCatching { preferences.setActiveTransport(null) }
         VpnControlActions.notifySystemSurfaces(this)
     }
 
@@ -973,6 +1039,11 @@ class UnblockerVpnService : VpnService() {
          * Intent action requesting VPN tunnel rebuild (e.g. switching between normal and isolated Learn mode).
          */
         const val ACTION_REBUILD_TUNNEL = "com.unblocker.app.REBUILD_TUNNEL"
+
+        /**
+         * Intent action refreshing ongoing notification & system surface state (e.g. auto-pause setting changed).
+         */
+        const val ACTION_REFRESH_STATUS = "com.unblocker.app.REFRESH_STATUS"
         private const val CHANNEL_ID = "unblocker_vpn_channel"
         private const val NOTIFICATION_ID = 1001
 
@@ -1146,6 +1217,22 @@ class UnblockerVpnService : VpnService() {
             try {
                 context.startService(intent)
             } catch (_: Exception) {
+            }
+        }
+
+        /**
+         * Notifies the running service and Quick Settings/Widget surfaces after pause-rule updates.
+         *
+         * @param context Context used to notify system surfaces and service notification.
+         */
+        fun refreshStatusIfActive(context: Context) {
+            VpnControlActions.notifySystemSurfaces(context)
+            if (isServiceActive.value) {
+                val intent =
+                    Intent(context, UnblockerVpnService::class.java).apply {
+                        action = ACTION_REFRESH_STATUS
+                    }
+                runCatching { context.startService(intent) }
             }
         }
     }

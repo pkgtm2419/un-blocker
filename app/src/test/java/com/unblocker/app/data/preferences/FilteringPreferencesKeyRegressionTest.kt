@@ -46,6 +46,8 @@ class FilteringPreferencesKeyRegressionTest {
         store.setIsolatedSession(active = true, targetPackage = "com.example.app")
         store.setExcludedPackages(setOf("com.example.bank"))
         store.setOnboardingCompleted(true)
+        store.setAutoPauseOnWifi(true)
+        store.setAutoPauseOnCellular(true)
         store.pauseProtection(durationMs = 60_000L)
 
         val data = backingPrefs.snapshot()
@@ -65,6 +67,8 @@ class FilteringPreferencesKeyRegressionTest {
         assertEquals("com.example.app", data["isolated_session_package"])
         assertEquals(setOf("com.example.bank"), data["excluded_packages"])
         assertTrue(data["onboarding_completed"] as Boolean)
+        assertTrue(data["auto_pause_wifi"] as Boolean)
+        assertTrue(data["auto_pause_cellular"] as Boolean)
         assertTrue((data["paused_until"] as Long) > 0L)
     }
 

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.unblocker.app.data.model.DefaultConfig
 import com.unblocker.app.services.HealthCheckPolicy
+import com.unblocker.app.services.NetworkTransportKind
+import com.unblocker.app.services.TransportAutoPausePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -231,11 +233,75 @@ class FilteringPreferences(
     }
 
     /**
-     * Checks whether the current wall clock precedes the pause expiry.
+     * Checks whether the current wall clock precedes the pause expiry OR transport-based auto-pause is active.
      *
-     * @return True while the persisted pause remains active.
+     * @return True while manual timed pause or transport auto-pause remains active.
      */
-    fun isPaused(): Boolean = System.currentTimeMillis() < _pausedUntil.value
+    fun isPaused(): Boolean = isTimedPauseActive() || isAutoPaused()
+
+    /**
+     * Checks whether a manual timed pause is currently active.
+     */
+    fun isTimedPauseActive(): Boolean = System.currentTimeMillis() < _pausedUntil.value
+
+    private val _autoPauseOnWifi = MutableStateFlow(prefs.getBoolean(KEY_AUTO_PAUSE_WIFI, false))
+
+    /**
+     * Whether DNS filtering should auto-pause on Wi-Fi networks while keeping the VPN tunnel up (WP-43 / F43).
+     */
+    val autoPauseOnWifi: StateFlow<Boolean> = _autoPauseOnWifi.asStateFlow()
+
+    private val _autoPauseOnCellular = MutableStateFlow(prefs.getBoolean(KEY_AUTO_PAUSE_CELLULAR, false))
+
+    /**
+     * Whether DNS filtering should auto-pause on cellular networks while keeping the VPN tunnel up (WP-43 / F43).
+     */
+    val autoPauseOnCellular: StateFlow<Boolean> = _autoPauseOnCellular.asStateFlow()
+
+    private val _activeTransport = MutableStateFlow<NetworkTransportKind?>(null)
+
+    /**
+     * Coarse transport kind observed passively by [com.unblocker.app.services.UnblockerVpnService], if running.
+     */
+    val activeTransport: StateFlow<NetworkTransportKind?> = _activeTransport.asStateFlow()
+
+    /**
+     * Persists whether filtering auto-pauses when on Wi-Fi transport.
+     */
+    fun setAutoPauseOnWifi(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_PAUSE_WIFI, enabled).apply()
+        _autoPauseOnWifi.value = enabled
+    }
+
+    /**
+     * Persists whether filtering auto-pauses when on mobile/cellular transport.
+     */
+    fun setAutoPauseOnCellular(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_PAUSE_CELLULAR, enabled).apply()
+        _autoPauseOnCellular.value = enabled
+    }
+
+    /**
+     * Publishes the current observed network transport from passive [android.net.ConnectivityManager] callbacks.
+     */
+    fun setActiveTransport(transport: NetworkTransportKind?) {
+        _activeTransport.value = transport
+    }
+
+    /**
+     * Returns the transport currently causing auto-pause, or null when auto-pause does not apply.
+     */
+    fun currentAutoPausedTransport(): NetworkTransportKind? =
+        TransportAutoPausePolicy.activePausedTransport(
+            effectiveTransport = _activeTransport.value,
+            pauseOnWifi = _autoPauseOnWifi.value,
+            pauseOnCellular = _autoPauseOnCellular.value,
+        )
+
+    /**
+     * Returns true when filtering is automatically paused for the active network transport.
+     */
+    fun isAutoPaused(): Boolean = currentAutoPausedTransport() != null
 
     private val _blockAnalyticsBreakage = MutableStateFlow(prefs.getBoolean(KEY_BLOCK_ANALYTICS_BREAKAGE, true))
 
@@ -578,6 +644,8 @@ class FilteringPreferences(
         private const val KEY_AUTOMATION_ENABLED = "automation_enabled"
         private const val KEY_AUTOMATION_TOKEN = "automation_token"
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_AUTO_PAUSE_WIFI = "auto_pause_wifi"
+        private const val KEY_AUTO_PAUSE_CELLULAR = "auto_pause_cellular"
         private val PACKAGE_NAME_REGEX = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 
         /**

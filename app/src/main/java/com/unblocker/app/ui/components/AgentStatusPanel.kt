@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +29,7 @@ import com.unblocker.app.services.ServiceStatus
 import com.unblocker.app.services.TunnelDnsConfig
 import com.unblocker.app.ui.motion.FluidVisibility
 import com.unblocker.app.ui.theme.AllowedGreen
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.LocalVpnStateColors
 
 /**
@@ -53,7 +53,7 @@ fun AgentStatusPanel(
     onOpenSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     val stateColors = LocalVpnStateColors.current
     var isExpanded by remember { mutableStateOf(false) }
     val isRunning = serviceStatus == ServiceStatus.RUNNING
@@ -349,7 +349,7 @@ private fun PipelineStepRow(
     isSuccess: Boolean,
     isWarning: Boolean,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     Row(
         modifier =
             Modifier

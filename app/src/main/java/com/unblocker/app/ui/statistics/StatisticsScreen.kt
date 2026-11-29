@@ -1,7 +1,6 @@
 package com.unblocker.app.ui.statistics
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import com.unblocker.app.R
 import com.unblocker.app.ui.components.SkeuomorphicCard
 import com.unblocker.app.ui.theme.AdBlockedRed
 import com.unblocker.app.ui.theme.AllowedGreen
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.TealAccent
 import com.unblocker.data.db.entity.DailyStatEntity
 import java.text.SimpleDateFormat
@@ -76,7 +76,7 @@ fun StatisticsScreen(
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     Scaffold(
         topBar = {

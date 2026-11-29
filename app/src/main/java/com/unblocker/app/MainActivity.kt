@@ -43,10 +43,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             val deepLinkUri by pendingDeepLink.collectAsState()
             val hideFromRecents by app.preferences.hideFromRecents.collectAsState()
+            val themeMode by app.preferences.themeMode.collectAsState()
+            val dynamicColorEnabled by app.preferences.dynamicColorEnabled.collectAsState()
+            val accentPalette by app.preferences.accentPalette.collectAsState()
             LaunchedEffect(hideFromRecents) {
                 applyHideFromRecents(hideFromRecents)
             }
-            UnblockerTheme {
+            UnblockerTheme(
+                themeMode = themeMode,
+                dynamicColor = dynamicColorEnabled,
+                accent = accentPalette,
+            ) {
                 ProvideAdaptiveWindow {
                     Surface(
                         modifier = Modifier.fillMaxSize(),

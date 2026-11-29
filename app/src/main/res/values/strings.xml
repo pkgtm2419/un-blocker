@@ -528,6 +528,24 @@
     <string name="settings_automation_copy_token">Copy Token</string>
     <string name="settings_automation_regenerate_token">Regenerate</string>
     <string name="settings_automation_token_copied">Automation token copied to clipboard</string>
+    <string name="settings_theme_title">Theme Mode</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_system_desc">Follow your Android device light or dark theme.</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_light_desc">Crisp daylight surfaces across every screen.</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_dark_desc">Slate dark surfaces for low-light reading.</string>
+    <string name="settings_theme_amoled">AMOLED black</string>
+    <string name="settings_theme_amoled_desc">Pure black backgrounds and high-contrast borders for OLED displays.</string>
+    <string name="settings_dynamic_color_title">Material You dynamic color</string>
+    <string name="settings_dynamic_color_subtitle">Match accent colors to your device wallpaper on Android 12+.</string>
+    <string name="settings_accent_title">Accent Color</string>
+    <string name="settings_accent_teal">Teal (Default)</string>
+    <string name="settings_accent_blue">Blue</string>
+    <string name="settings_accent_indigo">Indigo</string>
+    <string name="settings_accent_emerald">Emerald</string>
+    <string name="settings_accent_amber">Amber</string>
+    <string name="settings_accent_rose">Rose</string>
 
     <!-- Plural resources -->
     <plurals name="learn_domain_queries">

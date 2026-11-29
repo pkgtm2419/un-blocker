@@ -193,6 +193,9 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsSection.kt` | object | `SettingsSectionCatalog` |
 | `app/src/main/java/com/unblocker/app/ui/statistics/StatisticsViewModel.kt` | class | `StatisticsUiState` |
 | `app/src/main/java/com/unblocker/app/ui/statistics/StatisticsViewModel.kt` | class | `StatisticsViewModel` |
+| `app/src/main/java/com/unblocker/app/ui/theme/Theme.kt` | class | `AppAccent` |
+| `app/src/main/java/com/unblocker/app/ui/theme/Theme.kt` | class | `ThemeMode` |
+| `app/src/main/java/com/unblocker/app/ui/theme/Theme.kt` | object | `ThemeContrastCalculator` |
 | `app/src/main/java/com/unblocker/app/ui/theme/VpnStateColors.kt` | class | `StatePalette` |
 | `app/src/main/java/com/unblocker/app/ui/theme/VpnStateColors.kt` | class | `VpnStateColors` |
 | `app/src/main/java/com/unblocker/app/widgets/ProtectionWidgetProvider.kt` | class | `ProtectionWidgetProvider` |

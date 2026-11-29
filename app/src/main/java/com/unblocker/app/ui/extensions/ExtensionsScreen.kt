@@ -11,7 +11,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +83,7 @@ import com.unblocker.app.R
 import com.unblocker.app.data.model.ExtensionFilter
 import com.unblocker.app.data.model.ExtensionPreset
 import com.unblocker.app.data.model.FilterCategories
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.Slate700
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.Slate900
@@ -138,7 +138,7 @@ fun ExtensionsScreen(
         label = "spin_angle",
     )
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -882,7 +882,7 @@ fun CuratedPresetsBar(
     onPresetSelected: (ExtensionPreset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     Surface(
         shape = RoundedCornerShape(14.dp),

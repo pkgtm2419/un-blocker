@@ -2,7 +2,6 @@ package com.unblocker.app.ui.logs
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.unblocker.app.R
 import com.unblocker.app.ui.theme.AdBlockedRed
 import com.unblocker.app.ui.theme.AllowedGreen
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.Slate700
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.Slate900
@@ -72,7 +72,7 @@ fun ConnectionHistoryDialog(
     onProtectDomain: (() -> Unit)? = null,
     onReset: (() -> Unit)? = null,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     val fullDateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
     val shortDateFormat = remember { SimpleDateFormat("MMM dd, yyyy HH:mm:ss", Locale.getDefault()) }
 

@@ -619,6 +619,55 @@ class FilteringPreferences(
         return token
     }
 
+    private val _themeMode =
+        MutableStateFlow(
+            prefs.getString(KEY_THEME_MODE, com.unblocker.app.ui.theme.ThemeMode.SYSTEM.name)?.let {
+                runCatching {
+                    com.unblocker.app.ui.theme.ThemeMode
+                        .valueOf(it)
+                }.getOrNull()
+            } ?: com.unblocker.app.ui.theme.ThemeMode.SYSTEM,
+        )
+
+    /** Selected brightness mode override (`SYSTEM`, `LIGHT`, `DARK`, or `AMOLED`). */
+    val themeMode: StateFlow<com.unblocker.app.ui.theme.ThemeMode> = _themeMode.asStateFlow()
+
+    /** Persists and emits the user-chosen brightness mode without requiring restart. */
+    fun setThemeMode(mode: com.unblocker.app.ui.theme.ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        _themeMode.value = mode
+    }
+
+    private val _dynamicColorEnabled = MutableStateFlow(prefs.getBoolean(KEY_DYNAMIC_COLOR, false))
+
+    /** Whether Material You dynamic colors (API 31+) are enabled. */
+    val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
+
+    /** Persists and emits Material You dynamic color preference. */
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+        _dynamicColorEnabled.value = enabled
+    }
+
+    private val _accentPalette =
+        MutableStateFlow(
+            prefs.getString(KEY_ACCENT_PALETTE, com.unblocker.app.ui.theme.AppAccent.TEAL.name)?.let {
+                runCatching {
+                    com.unblocker.app.ui.theme.AppAccent
+                        .valueOf(it)
+                }.getOrNull()
+            } ?: com.unblocker.app.ui.theme.AppAccent.TEAL,
+        )
+
+    /** Selected curated accent palette when dynamic color is disabled or unsupported. */
+    val accentPalette: StateFlow<com.unblocker.app.ui.theme.AppAccent> = _accentPalette.asStateFlow()
+
+    /** Persists and emits the user-selected accent palette. */
+    fun setAccentPalette(accent: com.unblocker.app.ui.theme.AppAccent) {
+        prefs.edit().putString(KEY_ACCENT_PALETTE, accent.name).apply()
+        _accentPalette.value = accent
+    }
+
     /**
      * Persisted preference keys and the application-scoped store accessor.
      */
@@ -646,6 +695,9 @@ class FilteringPreferences(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_AUTO_PAUSE_WIFI = "auto_pause_wifi"
         private const val KEY_AUTO_PAUSE_CELLULAR = "auto_pause_cellular"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        private const val KEY_ACCENT_PALETTE = "accent_palette"
         private val PACKAGE_NAME_REGEX = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 
         /**

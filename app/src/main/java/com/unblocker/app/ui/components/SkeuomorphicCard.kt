@@ -2,7 +2,6 @@ package com.unblocker.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.unblocker.app.ui.theme.LocalIsAmoledTheme
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.LocalVpnStateColors
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.Slate900
@@ -46,7 +47,8 @@ fun SkeuomorphicCard(
     isInset: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
+    val isAmoled = LocalIsAmoledTheme.current
     val stateColors = LocalVpnStateColors.current
     val actualHighlight =
         highlightColor ?: (if (isDark) stateColors.surfaceHighlight else Color.White.copy(alpha = 0.9f))
@@ -54,7 +56,16 @@ fun SkeuomorphicCard(
 
     val surfaceGradient =
         if (isDark) {
-            if (isInset) {
+            if (isAmoled) {
+                Brush.verticalGradient(
+                    colors =
+                        if (isInset) {
+                            listOf(Color(0xFF0A0A0A), Color.Black)
+                        } else {
+                            listOf(Color(0xFF141414), Color(0xFF090909))
+                        },
+                )
+            } else if (isInset) {
                 Brush.verticalGradient(
                     colors =
                         listOf(
@@ -149,7 +160,7 @@ fun SkeuomorphicTactileSurface(
     accentColor: Color = Color.Transparent,
     content: @Composable () -> Unit,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     val stateColors = LocalVpnStateColors.current
     val elevation = if (isPressed) 1.dp else 4.dp
     val shadowColor = if (isDark) stateColors.surfaceShadow else Color(0xFF64748B).copy(alpha = 0.2f)

@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +83,7 @@ import com.unblocker.app.ui.components.BeyondDnsHubDialog
 import com.unblocker.app.ui.components.HaikeiAtmosphericBackground
 import com.unblocker.app.ui.components.SkeuomorphicCard
 import com.unblocker.app.ui.logs.LogViewModel
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.Slate700
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.TealPrimary
@@ -122,7 +122,7 @@ fun SettingsScreen(
     val haptic = LocalHapticFeedback.current
     val dimensions = LocalWindowDimensions.current
     val coroutineScope = rememberCoroutineScope()
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     val versionName =
         remember {
             runCatching {
@@ -161,6 +161,9 @@ fun SettingsScreen(
     val hideFromRecents by preferences.hideFromRecents.collectAsState()
     val automationEnabled by preferences.automationEnabled.collectAsState()
     val automationToken by preferences.automationToken.collectAsState()
+    val themeMode by preferences.themeMode.collectAsState()
+    val dynamicColorEnabled by preferences.dynamicColorEnabled.collectAsState()
+    val accentPalette by preferences.accentPalette.collectAsState()
 
     val isPrivateDnsActive by UnblockerVpnService.isPrivateDnsActive.collectAsState()
     val privateDnsServerName by UnblockerVpnService.privateDnsServerName.collectAsState()
@@ -642,6 +645,12 @@ fun SettingsScreen(
 
                             SettingsSection.APPEARANCE -> {
                                 AppearanceSectionContent(
+                                    themeMode = themeMode,
+                                    onThemeModeSelected = { preferences.setThemeMode(it) },
+                                    dynamicColorEnabled = dynamicColorEnabled,
+                                    onDynamicColorChanged = { preferences.setDynamicColorEnabled(it) },
+                                    accentPalette = accentPalette,
+                                    onAccentSelected = { preferences.setAccentPalette(it) },
                                     onOpenBeyondDnsGuide = { showBeyondDnsDialog = true },
                                     onNavigateToOnboarding = onNavigateToOnboarding,
                                 )

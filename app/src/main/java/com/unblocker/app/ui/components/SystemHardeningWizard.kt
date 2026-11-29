@@ -2,7 +2,6 @@ package com.unblocker.app.ui.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +45,7 @@ import com.unblocker.app.services.HardeningPosture
 import com.unblocker.app.services.SystemHardeningChecker
 import com.unblocker.app.ui.theme.AdBlockedRed
 import com.unblocker.app.ui.theme.AllowedGreen
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.Slate700
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.TealPrimary
@@ -64,7 +64,7 @@ fun SystemHardeningWizard(
     onRefreshRequested: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     var isExpanded by remember { mutableStateOf(false) }
 
     SkeuomorphicCard(
@@ -264,7 +264,7 @@ private fun HardeningItemRow(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     val statusColor =
         when (isSuccess) {
             true -> AllowedGreen

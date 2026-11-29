@@ -2,6 +2,7 @@ package com.unblocker.app.ui.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,12 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FileDownload
@@ -43,6 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -684,10 +689,125 @@ internal fun AutomationSectionContent(
 
 @Composable
 internal fun AppearanceSectionContent(
+    themeMode: com.unblocker.app.ui.theme.ThemeMode = com.unblocker.app.ui.theme.ThemeMode.SYSTEM,
+    onThemeModeSelected: (com.unblocker.app.ui.theme.ThemeMode) -> Unit = {},
+    dynamicColorEnabled: Boolean = false,
+    onDynamicColorChanged: (Boolean) -> Unit = {},
+    accentPalette: com.unblocker.app.ui.theme.AppAccent = com.unblocker.app.ui.theme.AppAccent.TEAL,
+    onAccentSelected: (com.unblocker.app.ui.theme.AppAccent) -> Unit = {},
     onOpenBeyondDnsGuide: () -> Unit,
     onNavigateToOnboarding: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SkeuomorphicCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_theme_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.unblocker.app.ui.theme.ThemeMode.entries.forEach { mode ->
+                        val titleRes =
+                            when (mode) {
+                                com.unblocker.app.ui.theme.ThemeMode.SYSTEM -> R.string.settings_theme_system
+                                com.unblocker.app.ui.theme.ThemeMode.LIGHT -> R.string.settings_theme_light
+                                com.unblocker.app.ui.theme.ThemeMode.DARK -> R.string.settings_theme_dark
+                                com.unblocker.app.ui.theme.ThemeMode.AMOLED -> R.string.settings_theme_amoled
+                            }
+                        val descRes =
+                            when (mode) {
+                                com.unblocker.app.ui.theme.ThemeMode.SYSTEM -> R.string.settings_theme_system_desc
+                                com.unblocker.app.ui.theme.ThemeMode.LIGHT -> R.string.settings_theme_light_desc
+                                com.unblocker.app.ui.theme.ThemeMode.DARK -> R.string.settings_theme_dark_desc
+                                com.unblocker.app.ui.theme.ThemeMode.AMOLED -> R.string.settings_theme_amoled_desc
+                            }
+                        PolicyModeOptionRow(
+                            selected = themeMode == mode,
+                            title = stringResource(titleRes),
+                            description = stringResource(descRes),
+                            onClick = { onThemeModeSelected(mode) },
+                        )
+                    }
+                }
+
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsToggleRow(
+                        title = stringResource(R.string.settings_dynamic_color_title),
+                        subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
+                        checked = dynamicColorEnabled,
+                        onCheckedChange = onDynamicColorChanged,
+                    )
+                }
+
+                if (!dynamicColorEnabled || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(
+                        text = stringResource(R.string.settings_accent_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val isDark = com.unblocker.app.ui.theme.LocalIsDarkTheme.current
+                        com.unblocker.app.ui.theme.AppAccent.entries.forEach { accent ->
+                            val selected = accentPalette == accent
+                            val swatch = if (isDark) accent.darkPrimary else accent.lightPrimary
+                            val labelRes =
+                                when (accent) {
+                                    com.unblocker.app.ui.theme.AppAccent.TEAL -> R.string.settings_accent_teal
+                                    com.unblocker.app.ui.theme.AppAccent.BLUE -> R.string.settings_accent_blue
+                                    com.unblocker.app.ui.theme.AppAccent.INDIGO -> R.string.settings_accent_indigo
+                                    com.unblocker.app.ui.theme.AppAccent.EMERALD -> R.string.settings_accent_emerald
+                                    com.unblocker.app.ui.theme.AppAccent.AMBER -> R.string.settings_accent_amber
+                                    com.unblocker.app.ui.theme.AppAccent.ROSE -> R.string.settings_accent_rose
+                                }
+                            val swatchLabel = stringResource(labelRes)
+                            Surface(
+                                onClick = { onAccentSelected(accent) },
+                                shape = CircleShape,
+                                color = swatch,
+                                border =
+                                    if (selected) {
+                                        BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface)
+                                    } else {
+                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    },
+                                modifier =
+                                    Modifier
+                                        .size(48.dp)
+                                        .weight(1f)
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = swatchLabel
+                                        },
+                            ) {
+                                if (selected) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = if (isDark) accent.darkOnPrimary else accent.lightOnPrimary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                } else {
+                                    Box(contentAlignment = Alignment.Center) {}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         BeyondDnsCompanionCard(onOpenGuide = onOpenBeyondDnsGuide)
 
         SkeuomorphicCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {

@@ -1,7 +1,6 @@
 package com.unblocker.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unblocker.app.R
 import com.unblocker.app.services.SystemHardeningChecker
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.Slate700
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.TealPrimary
@@ -55,7 +55,7 @@ fun BeyondDnsHubDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -188,7 +188,7 @@ private fun CompanionSectionCard(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     Surface(
         shape = RoundedCornerShape(12.dp),

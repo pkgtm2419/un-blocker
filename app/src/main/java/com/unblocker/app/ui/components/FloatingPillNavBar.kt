@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,11 +26,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.unblocker.app.ui.theme.LocalIsAmoledTheme
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.app.ui.theme.Slate400
 import com.unblocker.app.ui.theme.Slate700
 import com.unblocker.app.ui.theme.Slate900
-import com.unblocker.app.ui.theme.TealAccent
-import com.unblocker.app.ui.theme.TealPrimary
 
 /**
  * Navigation item shown in the floating tab bar.
@@ -59,7 +58,8 @@ fun FloatingPillNavBar(
     onItemSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
+    val isAmoled = LocalIsAmoledTheme.current
     val navBarsInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomMargin = maxOf(16.dp, navBarsInset + 12.dp)
 
@@ -73,7 +73,12 @@ fun FloatingPillNavBar(
     ) {
         Surface(
             shape = CircleShape,
-            color = if (isDark) Slate900.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.96f),
+            color =
+                when {
+                    isAmoled -> Color(0xFF0D0D0D).copy(alpha = 0.96f)
+                    isDark -> Slate900.copy(alpha = 0.95f)
+                    else -> Color.White.copy(alpha = 0.96f)
+                },
             tonalElevation = 4.dp,
             shadowElevation = 16.dp,
             modifier =
@@ -111,11 +116,13 @@ fun FloatingPillNavBar(
                 items.forEachIndexed { index, item ->
                     val isSelected = selectedItem == index
 
-                    // Brand-aligned container color matching the theme
+                    val selectedContainer = MaterialTheme.colorScheme.primaryContainer
+                    val selectedContent = MaterialTheme.colorScheme.onPrimaryContainer
+                    val primaryColor = MaterialTheme.colorScheme.primary
                     val containerColor by animateColorAsState(
                         targetValue =
                             if (isSelected) {
-                                if (isDark) Color(0xFF115E59) else Color(0xFFCCFBF1)
+                                selectedContainer
                             } else {
                                 Color.Transparent
                             },
@@ -130,9 +137,9 @@ fun FloatingPillNavBar(
                     val contentColor by animateColorAsState(
                         targetValue =
                             if (isSelected) {
-                                if (isDark) Color(0xFFF0FDFA) else Color(0xFF0F766E)
+                                selectedContent
                             } else {
-                                if (isDark) Slate400 else Color(0xFF64748B)
+                                if (isDark) Slate400 else Color(0xFF475569)
                             },
                         animationSpec = spring(stiffness = Spring.StiffnessMedium),
                         label = "pillNavContentColor",
@@ -141,7 +148,7 @@ fun FloatingPillNavBar(
                     val borderColor by animateColorAsState(
                         targetValue =
                             if (isSelected) {
-                                if (isDark) TealAccent.copy(alpha = 0.65f) else TealPrimary.copy(alpha = 0.5f)
+                                primaryColor.copy(alpha = if (isDark) 0.65f else 0.5f)
                             } else {
                                 Color.Transparent
                             },

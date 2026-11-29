@@ -48,6 +48,9 @@ class FilteringPreferencesKeyRegressionTest {
         store.setOnboardingCompleted(true)
         store.setAutoPauseOnWifi(true)
         store.setAutoPauseOnCellular(true)
+        store.setThemeMode(com.unblocker.app.ui.theme.ThemeMode.AMOLED)
+        store.setDynamicColorEnabled(true)
+        store.setAccentPalette(com.unblocker.app.ui.theme.AppAccent.INDIGO)
         store.pauseProtection(durationMs = 60_000L)
 
         val data = backingPrefs.snapshot()
@@ -69,6 +72,9 @@ class FilteringPreferencesKeyRegressionTest {
         assertTrue(data["onboarding_completed"] as Boolean)
         assertTrue(data["auto_pause_wifi"] as Boolean)
         assertTrue(data["auto_pause_cellular"] as Boolean)
+        assertEquals("AMOLED", data["theme_mode"])
+        assertTrue(data["dynamic_color"] as Boolean)
+        assertEquals("INDIGO", data["accent_palette"])
         assertTrue((data["paused_until"] as Long) > 0L)
     }
 

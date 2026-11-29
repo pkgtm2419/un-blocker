@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,6 +41,7 @@ import com.unblocker.app.ui.components.HaikeiAtmosphericBackground
 import com.unblocker.app.ui.components.SkeuomorphicCard
 import com.unblocker.app.ui.theme.AdBlockedRed
 import com.unblocker.app.ui.theme.AllowedGreen
+import com.unblocker.app.ui.theme.LocalIsDarkTheme
 import com.unblocker.data.db.entity.DomainEventEntity
 import com.unblocker.data.db.entity.DomainStatEntity
 import kotlinx.coroutines.launch
@@ -330,7 +330,7 @@ fun LogViewerScreen(
                         }
 
                         if (isLoggingPaused) {
-                            val isDark = isSystemInDarkTheme()
+                            val isDark = LocalIsDarkTheme.current
                             Spacer(modifier = Modifier.height(12.dp))
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
@@ -836,7 +836,7 @@ fun DomainStatCard(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    val isDark = isSystemInDarkTheme()
+                                    val isDark = LocalIsDarkTheme.current
                                     Text(
                                         text = if (event.decision == 1) "BLOCKED" else "ALLOWED",
                                         style = MaterialTheme.typography.labelSmall,
@@ -856,7 +856,7 @@ fun DomainStatCard(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     // Override Action Buttons
-                    val isDark = isSystemInDarkTheme()
+                    val isDark = LocalIsDarkTheme.current
                     val allowColor = if (isDark) AllowedGreen else Color(0xFF047857)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -924,7 +924,7 @@ fun StatusChip(
     failCount: Long = 0L,
     lastOutcome: Int = DomainStatEntity.OUTCOME_ALLOWED,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     val (label, backgroundColor, textColor) =
         when {
             lastOutcome == DomainStatEntity.OUTCOME_UPSTREAM_FAIL ||

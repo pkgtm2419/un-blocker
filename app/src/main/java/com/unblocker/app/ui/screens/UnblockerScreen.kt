@@ -41,6 +41,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -203,6 +211,41 @@ fun UnblockerScreen(
                     )
 
                     // Interactive shield logo container without background border/card
+                    val timedPauseActive = preferences.pausedUntil.collectAsState().value > System.currentTimeMillis()
+                    val shieldActionDesc =
+                        stringResource(
+                            if (isRunning) {
+                                R.string.home_shield_action_stop
+                            } else {
+                                R.string.home_shield_action_start
+                            },
+                        )
+                    val shieldStateLabel =
+                        when {
+                            isRunning && autoPausedTransport == NetworkTransportKind.WIFI -> {
+                                stringResource(R.string.home_shield_state_autopause_wifi)
+                            }
+
+                            isRunning && autoPausedTransport == NetworkTransportKind.CELLULAR -> {
+                                stringResource(R.string.home_shield_state_autopause_cellular)
+                            }
+
+                            isRunning && timedPauseActive -> {
+                                stringResource(R.string.home_shield_state_paused)
+                            }
+
+                            isRunning -> {
+                                stringResource(R.string.home_shield_state_running)
+                            }
+
+                            serviceStatus == ServiceStatus.STARTING || serviceStatus == ServiceStatus.STOPPING -> {
+                                stringResource(R.string.home_shield_state_transitional)
+                            }
+
+                            else -> {
+                                stringResource(R.string.home_shield_state_stopped)
+                            }
+                        }
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier =
@@ -211,6 +254,10 @@ fun UnblockerScreen(
                                 .graphicsLayer {
                                     scaleX = pressScale
                                     scaleY = pressScale
+                                }.semantics {
+                                    role = Role.Button
+                                    contentDescription = shieldActionDesc
+                                    stateDescription = shieldStateLabel
                                 }.clickable(
                                     interactionSource = interactionSource,
                                     indication = ripple(bounded = false, radius = buttonSize / 2),
@@ -299,7 +346,56 @@ fun UnblockerScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Accessible Live-Region VPN Status Pill (never relies on color alone)
+                val timedPauseNow = preferences.pausedUntil.collectAsState().value > System.currentTimeMillis()
+                val liveStatusText =
+                    when {
+                        isRunning && autoPausedTransport == NetworkTransportKind.WIFI -> {
+                            stringResource(R.string.home_shield_state_autopause_wifi)
+                        }
+
+                        isRunning && autoPausedTransport == NetworkTransportKind.CELLULAR -> {
+                            stringResource(R.string.home_shield_state_autopause_cellular)
+                        }
+
+                        isRunning && timedPauseNow -> {
+                            stringResource(R.string.home_shield_state_paused)
+                        }
+
+                        isRunning -> {
+                            stringResource(R.string.home_shield_state_running)
+                        }
+
+                        serviceStatus == ServiceStatus.STARTING || serviceStatus == ServiceStatus.STOPPING -> {
+                            stringResource(R.string.home_shield_state_transitional)
+                        }
+
+                        else -> {
+                            stringResource(R.string.home_shield_state_stopped)
+                        }
+                    }
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier =
+                        Modifier.semantics(mergeDescendants = true) {
+                            liveRegion = LiveRegionMode.Polite
+                            heading()
+                        },
+                ) {
+                    Text(
+                        text = liveStatusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
 
                 // Private DNS bypass warning: when system Private DNS (DoT) is active, the local
                 // DNS filter cannot see or block those queries. Ads and trackers leak through.
@@ -375,7 +471,6 @@ fun UnblockerScreen(
                                         ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3,
                                 )
                             }
                         }

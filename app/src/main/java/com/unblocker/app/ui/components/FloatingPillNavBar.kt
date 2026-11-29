@@ -21,7 +21,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -160,6 +162,7 @@ fun FloatingPillNavBar(
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clip(RoundedCornerShape(24.dp))
                                 .background(containerColor)
                                 .border(
@@ -170,7 +173,11 @@ fun FloatingPillNavBar(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = ripple(bounded = true),
                                     onClick = { onItemSelected(index) },
-                                ).semantics { role = Role.Tab },
+                                ).semantics(mergeDescendants = true) {
+                                    role = Role.Tab
+                                    selected = isSelected
+                                    contentDescription = item.title
+                                },
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
@@ -183,7 +190,7 @@ fun FloatingPillNavBar(
                         ) {
                             Icon(
                                 imageVector = item.icon,
-                                contentDescription = item.title,
+                                contentDescription = null,
                                 tint = contentColor,
                                 modifier = Modifier.size(22.dp),
                             )
@@ -194,6 +201,8 @@ fun FloatingPillNavBar(
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 letterSpacing = 0.3.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         }
                     }

@@ -546,6 +546,14 @@
     <string name="settings_accent_emerald">Emerald</string>
     <string name="settings_accent_amber">Amber</string>
     <string name="settings_accent_rose">Rose</string>
+    <string name="home_shield_action_start">Start DNS protection</string>
+    <string name="home_shield_action_stop">Stop DNS protection</string>
+    <string name="home_shield_state_running">Protected · Local DNS active</string>
+    <string name="home_shield_state_stopped">Protection off</string>
+    <string name="home_shield_state_transitional">Updating VPN state…</string>
+    <string name="home_shield_state_paused">Protection temporarily paused</string>
+    <string name="home_shield_state_autopause_wifi">Auto-paused on Wi-Fi</string>
+    <string name="home_shield_state_autopause_cellular">Auto-paused on mobile data</string>
 
     <!-- Plural resources -->
     <plurals name="learn_domain_queries">

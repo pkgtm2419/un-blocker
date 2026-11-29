@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -178,6 +180,7 @@ fun LogViewerScreen(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     letterSpacing = 0.5.sp,
+                                    modifier = Modifier.semantics { heading() },
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
@@ -219,7 +222,7 @@ fun LogViewerScreen(
                                                 MaterialTheme.colorScheme.outlineVariant
                                             },
                                         ),
-                                    modifier = Modifier.size(42.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     IconButton(
                                         onClick = { viewModel.toggleLoggingPaused() },
@@ -251,7 +254,7 @@ fun LogViewerScreen(
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.size(42.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     IconButton(
                                         onClick = {
@@ -276,7 +279,7 @@ fun LogViewerScreen(
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.size(42.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     IconButton(
                                         onClick = { viewModel.pruneExpiredLogs() },
@@ -294,7 +297,7 @@ fun LogViewerScreen(
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.size(42.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     IconButton(
                                         onClick = { showClearConfirmDialog = true },
@@ -794,7 +797,7 @@ fun DomainStatCard(
                         )
                         IconButton(
                             onClick = { showHistoryPopup = true },
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,

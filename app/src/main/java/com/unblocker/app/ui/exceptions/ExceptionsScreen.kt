@@ -60,6 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,6 +106,7 @@ fun ExceptionsScreen(
                         text = stringResource(R.string.exceptions_title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
+                        modifier = Modifier.semantics { heading() },
                     )
                 },
                 navigationIcon = {

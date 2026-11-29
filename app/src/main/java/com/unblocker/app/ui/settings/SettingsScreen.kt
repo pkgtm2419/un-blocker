@@ -67,6 +67,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -400,6 +402,7 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.semantics { heading() },
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -476,7 +479,10 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        modifier =
+                                            Modifier
+                                                .padding(horizontal = 4.dp)
+                                                .semantics { heading() },
                                     )
 
                                     groupSections.forEach { section ->
@@ -518,6 +524,7 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.semantics { heading() },
                             )
                             Text(
                                 text = stringResource(activeSection.subtitleRes),

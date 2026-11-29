@@ -513,6 +513,23 @@ class FilteringPreferences(
      */
     val automationToken: StateFlow<String> = _automationToken.asStateFlow()
 
+    private val _onboardingCompleted = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false))
+
+    /**
+     * Whether the guided onboarding setup flow has been completed or skipped (WP-41 / F41).
+     */
+    val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
+
+    /**
+     * Persists completion state of the guided onboarding flow.
+     *
+     * @param completed True once the user finishes or skips onboarding.
+     */
+    fun setOnboardingCompleted(completed: Boolean) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+        _onboardingCompleted.value = completed
+    }
+
     /**
      * Enables or disables local broadcast automation and generates a random token if enabling for the first time.
      */
@@ -560,6 +577,7 @@ class FilteringPreferences(
         private const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
         private const val KEY_AUTOMATION_ENABLED = "automation_enabled"
         private const val KEY_AUTOMATION_TOKEN = "automation_token"
+        private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private val PACKAGE_NAME_REGEX = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 
         /**

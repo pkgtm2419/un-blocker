@@ -44,8 +44,8 @@ import com.unblocker.app.ui.navigation.AppRoute
 import com.unblocker.app.ui.navigation.DeepLinkParser
 import com.unblocker.app.ui.navigation.DeepLinkResult
 import com.unblocker.app.ui.navigation.UnblockerDestinations
+import com.unblocker.app.ui.onboarding.OnboardingScreen
 import com.unblocker.app.ui.screens.AboutScreen
-import com.unblocker.app.ui.screens.OnboardingScreen
 import com.unblocker.app.ui.screens.UnblockerScreen
 import com.unblocker.app.ui.settings.SettingsScreen
 import com.unblocker.app.ui.statistics.StatisticsScreen
@@ -65,6 +65,7 @@ fun MainScreen(
     quickStartManager: QuickStartManager,
     pendingDeepLinkUri: String? = null,
     onConsumeDeepLink: () -> Unit = {},
+    startInOnboarding: Boolean = false,
 ) {
     val context = LocalContext.current
 
@@ -173,7 +174,7 @@ fun MainScreen(
         Surface(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = AppRoute.Home.pattern,
+                startDestination = if (startInOnboarding) AppRoute.Onboarding.pattern else AppRoute.Home.pattern,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 composable(route = AppRoute.Home.pattern) {
@@ -278,18 +279,32 @@ fun MainScreen(
 
                 composable(route = AppRoute.Onboarding.pattern) {
                     OnboardingScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onOpenExtensions = {
-                            navController.navigate(AppRoute.Extensions.toNavRoute()) {
+                        onNavigateBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Home.pattern) {
+                                    popUpTo(AppRoute.Onboarding.pattern) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onComplete = {
+                            navController.navigate(AppRoute.Home.pattern) {
+                                popUpTo(AppRoute.Onboarding.pattern) { inclusive = true }
                                 launchSingleTop = true
                             }
                         },
+                        onStartProtection = requestPermissionsAndStart,
                     )
                 }
 
                 composable(route = AppRoute.About.pattern) {
                     AboutScreen(
                         onNavigateBack = { navController.popBackStack() },
+                        onRunOnboarding = {
+                            navController.navigate(AppRoute.Onboarding.toNavRoute()) {
+                                launchSingleTop = true
+                            }
+                        },
                     )
                 }
             }

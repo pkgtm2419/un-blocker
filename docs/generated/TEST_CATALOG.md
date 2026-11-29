@@ -111,6 +111,7 @@ Files matching `*Test.kt`; presence does not indicate tests passed.
 | `app/src/test/java/com/unblocker/app/ui/navigation/DeepLinkParserTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/navigation/NavGraphTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/navigation/NavigationAndSettingsTest.kt` | unit |
+| `app/src/test/java/com/unblocker/app/ui/onboarding/OnboardingCoordinatorTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/settings/SettingsSectionCatalogTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/ui/theme/VpnStateColorsTest.kt` | unit |
 | `data-store/src/test/java/com/unblocker/data/cache/RuleCompilerTest.kt` | unit |

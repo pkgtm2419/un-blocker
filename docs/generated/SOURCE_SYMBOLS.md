@@ -179,6 +179,11 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `app/src/main/java/com/unblocker/app/ui/navigation/UnblockerNavigation.kt` | interface | `DeepLinkResult` |
 | `app/src/main/java/com/unblocker/app/ui/navigation/UnblockerNavigation.kt` | object | `DeepLinkParser` |
 | `app/src/main/java/com/unblocker/app/ui/navigation/UnblockerNavigation.kt` | object | `UnblockerDestinations` |
+| `app/src/main/java/com/unblocker/app/ui/onboarding/OnboardingViewModel.kt` | class | `OnboardingCoordinator` |
+| `app/src/main/java/com/unblocker/app/ui/onboarding/OnboardingViewModel.kt` | class | `OnboardingStep` |
+| `app/src/main/java/com/unblocker/app/ui/onboarding/OnboardingViewModel.kt` | class | `OnboardingUiState` |
+| `app/src/main/java/com/unblocker/app/ui/onboarding/OnboardingViewModel.kt` | class | `OnboardingViewModel` |
+| `app/src/main/java/com/unblocker/app/ui/onboarding/RegionalListMatcher.kt` | object | `RegionalListMatcher` |
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsBackupViewModel.kt` | class | `SettingsBackupViewModel` |
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsSection.kt` | class | `SettingsSectionGroup` |
 | `app/src/main/java/com/unblocker/app/ui/settings/SettingsSection.kt` | class | `SettingsSection` |

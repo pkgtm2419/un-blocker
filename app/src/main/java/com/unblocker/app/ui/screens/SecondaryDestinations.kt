@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,9 +29,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,30 +38,14 @@ import androidx.compose.ui.unit.sp
 import com.unblocker.app.R
 
 /**
- * Destination for the guided onboarding flow (WP-11; 7-step setup in WP-41).
- */
-@Composable
-fun OnboardingScreen(
-    onNavigateBack: () -> Unit,
-    onOpenExtensions: () -> Unit = {},
-) {
-    SecondaryDestinationScaffold(
-        title = stringResource(R.string.onboarding_title),
-        icon = Icons.Default.RocketLaunch,
-        headline = stringResource(R.string.onboarding_headline),
-        description = stringResource(R.string.onboarding_description),
-        primaryActionLabel = stringResource(R.string.onboarding_action),
-        onPrimaryAction = onOpenExtensions,
-        onNavigateBack = onNavigateBack,
-    )
-}
-
-/**
  * Dedicated About destination showing dynamic package metadata, privacy contract, and source links (WP-11).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onNavigateBack: () -> Unit) {
+fun AboutScreen(
+    onNavigateBack: () -> Unit,
+    onRunOnboarding: () -> Unit = {},
+) {
     val context = LocalContext.current
     val versionName =
         remember {
@@ -151,66 +132,19 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.about_github_license))
             }
-        }
-    }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SecondaryDestinationScaffold(
-    title: String,
-    icon: ImageVector,
-    headline: String,
-    description: String,
-    primaryActionLabel: String,
-    onPrimaryAction: () -> Unit,
-    onNavigateBack: () -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(20.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = headline, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onPrimaryAction,
+            OutlinedButton(
+                onClick = onRunOnboarding,
                 shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(primaryActionLabel)
+                Icon(
+                    imageVector = Icons.Default.RocketLaunch,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.about_rerun_onboarding))
             }
         }
     }

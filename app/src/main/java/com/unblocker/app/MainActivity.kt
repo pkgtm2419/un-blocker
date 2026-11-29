@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         captureDeepLink(intent)
 
         val app = application as UnblockerApplication
+        val startInOnboardingInitial = !app.preferences.onboardingCompleted.value && pendingDeepLink.value == null
 
         setContent {
             val deepLinkUri by pendingDeepLink.collectAsState()
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
                             quickStartManager = app.quickStartManager,
                             pendingDeepLinkUri = deepLinkUri,
                             onConsumeDeepLink = { pendingDeepLink.value = null },
+                            startInOnboarding = startInOnboardingInitial,
                         )
                     }
                 }

@@ -2,9 +2,11 @@ package com.unblocker.app.ui.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.unblocker.data.db.dao.DailyListHitDao
 import com.unblocker.data.db.dao.DailyStatDao
 import com.unblocker.data.db.dao.DailyWindowTotals
 import com.unblocker.data.db.dao.DomainLogDao
+import com.unblocker.data.db.dao.ListHitTotal
 import com.unblocker.data.db.entity.DailyStatEntity
 import com.unblocker.data.db.entity.DomainStatEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,17 +34,19 @@ data class StatisticsUiState(
     val windowTotals: DailyWindowTotals = DailyWindowTotals(0L, 0L, 0L, 0L),
     val dailyBars: List<DailyStatEntity> = emptyList(),
     val topBlocked: List<DomainStatEntity> = emptyList(),
+    val perListHits: List<ListHitTotal> = emptyList(),
     val isLoading: Boolean = true,
 )
 
 /**
- * ViewModel for the Statistics destination (WP-40 / F40).
+ * ViewModel for the Statistics destination (WP-40 / F40, WP-42 / F42).
  *
- * Sources data from [DailyStatDao] (per-day counts) and [DomainLogDao] (top blocked domains).
- * Counts only — no domain names are included in [windowTotals] or [StatisticsUiState.dailyBars].
+ * Sources data from [DailyStatDao] (per-day counts), [DailyListHitDao] (per-list hit counts),
+ * and [DomainLogDao] (top blocked domains).
  *
  * @property dailyStatDao Per-day aggregate DAO.
  * @property domainLogDao Domain-level aggregate DAO used for the top-blocked list.
+ * @property dailyListHitDao Per-list hit counter DAO.
  */
 @HiltViewModel
 class StatisticsViewModel
@@ -50,6 +54,7 @@ class StatisticsViewModel
     constructor(
         private val dailyStatDao: DailyStatDao,
         private val domainLogDao: DomainLogDao,
+        private val dailyListHitDao: DailyListHitDao,
     ) : ViewModel() {
         private val _windowDays = MutableStateFlow(7)
 
@@ -85,6 +90,14 @@ class StatisticsViewModel
                 limit = 10,
             )
 
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val perListHitsFlow =
+            _windowDays.flatMapLatest { days ->
+                val todaySec = (System.currentTimeMillis() / 86_400_000L) * 86_400L
+                val fromEpochSec = todaySec - (days - 1).coerceAtLeast(0) * 86_400L
+                dailyListHitDao.getWindowListHitsFlow(fromEpochSec)
+            }
+
         /**
          * Combined statistics UI state.
          *
@@ -96,13 +109,15 @@ class StatisticsViewModel
                 dailyBarsFlow,
                 windowTotalsFlow,
                 topBlockedFlow,
-            ) { days, bars, totals, topBlocked ->
+                perListHitsFlow,
+            ) { days, bars, totals, topBlocked, listHits ->
                 StatisticsUiState(
                     windowDays = days,
                     windowTotals = totals,
                     // bars from DAO are DESC; reverse for ascending left-to-right chart display.
                     dailyBars = bars.asReversed(),
                     topBlocked = topBlocked,
+                    perListHits = listHits.take(10),
                     isLoading = false,
                 )
             }.stateIn(

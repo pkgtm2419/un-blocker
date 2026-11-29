@@ -205,6 +205,8 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `data-store/src/main/java/com/unblocker/data/db/UnblockerDatabase.kt` | class | `UnblockerDatabase` |
 | `data-store/src/main/java/com/unblocker/data/db/converter/DateConverters.kt` | class | `DateConverters` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/BlockRuleDao.kt` | interface | `BlockRuleDao` |
+| `data-store/src/main/java/com/unblocker/data/db/dao/DailyListHitDao.kt` | class | `ListHitTotal` |
+| `data-store/src/main/java/com/unblocker/data/db/dao/DailyListHitDao.kt` | interface | `DailyListHitDao` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/DailyStatDao.kt` | class | `DailyWindowTotals` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/DailyStatDao.kt` | interface | `DailyStatDao` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/DnsLogDao.kt` | interface | `DnsLogDao` |
@@ -214,6 +216,7 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `data-store/src/main/java/com/unblocker/data/db/dao/UserRuleDao.kt` | interface | `UserRuleDao` |
 | `data-store/src/main/java/com/unblocker/data/db/dao/WhitelistDao.kt` | interface | `WhitelistDao` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/BlockRuleEntity.kt` | class | `BlockRuleEntity` |
+| `data-store/src/main/java/com/unblocker/data/db/entity/DailyListHitEntity.kt` | class | `DailyListHitEntity` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/DailyStatEntity.kt` | class | `DailyStatEntity` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/DnsLogEntity.kt` | class | `DnsLogEntity` |
 | `data-store/src/main/java/com/unblocker/data/db/entity/DomainEventEntity.kt` | class | `DomainEventEntity` |

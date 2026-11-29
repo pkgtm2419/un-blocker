@@ -54,6 +54,7 @@ Files matching `*Test.kt`; presence does not indicate tests passed.
 | `app/src/test/java/com/unblocker/app/logic/OnDeviceAdAnalysisTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/logic/analysis/EvidenceStoreWriteBehindTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/logic/analysis/ProtectedDomainsTest.kt` | unit |
+| `app/src/test/java/com/unblocker/app/logic/rules/ExtensionRuleStoreAttributionTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/logic/rules/ExtensionRuleStoreTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/logic/rules/RuleAdmissionTest.kt` | unit |
 | `app/src/test/java/com/unblocker/app/logic/rules/RuleExplainerTest.kt` | unit |

@@ -127,4 +127,33 @@ class UnblockerMigrationsTest {
         assertTrue(executedSql.any { it.contains("`failed`") })
         assertTrue(executedSql.none { it.contains("DROP TABLE", ignoreCase = true) })
     }
+
+    /**
+     * Verifies that migration 5 to 6 creates the daily_list_hit table non-destructively (WP-42 / F42).
+     */
+    @Test
+    fun testMigration5To6CreatesDailyListHitTable() {
+        assertEquals(5, UnblockerMigrations.MIGRATION_5_6.startVersion)
+        assertEquals(6, UnblockerMigrations.MIGRATION_5_6.endVersion)
+
+        val executedSql = mutableListOf<String>()
+        val db =
+            Proxy.newProxyInstance(
+                SupportSQLiteDatabase::class.java.classLoader,
+                arrayOf(SupportSQLiteDatabase::class.java),
+            ) { _, method, args ->
+                if (method.name == "execSQL" && args != null && args.isNotEmpty()) {
+                    executedSql.add(args[0] as String)
+                }
+                null
+            } as SupportSQLiteDatabase
+
+        UnblockerMigrations.MIGRATION_5_6.migrate(db)
+
+        assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS `daily_list_hit`") })
+        assertTrue(executedSql.any { it.contains("`day_epoch`") })
+        assertTrue(executedSql.any { it.contains("`list_id`") })
+        assertTrue(executedSql.any { it.contains("`hit_count`") })
+        assertTrue(executedSql.none { it.contains("DROP TABLE", ignoreCase = true) })
+    }
 }

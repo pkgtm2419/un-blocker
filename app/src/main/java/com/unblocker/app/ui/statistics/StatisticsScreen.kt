@@ -315,6 +315,49 @@ fun StatisticsScreen(
                 }
             }
 
+            // — Per-list block counters (WP-42 / F42)
+            if (uiState.perListHits.isNotEmpty()) {
+                SkeuomorphicCard(modifier = Modifier.widthIn(max = 420.dp)) {
+                    Text(
+                        text = stringResource(R.string.stats_per_list_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    uiState.perListHits.forEach { hit ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = hit.listId,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = TealAccent.copy(alpha = 0.14f),
+                            ) {
+                                Text(
+                                    text = hit.hitCount.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TealAccent,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(80.dp)) // bottom nav clearance
         }
     }

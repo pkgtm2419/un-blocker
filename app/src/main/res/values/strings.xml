@@ -422,6 +422,10 @@
     <string name="stats_top_blocked_title">Top 10 blocked domains (within retention)</string>
     <string name="stats_top_blocked_footnote">Source: local domain_stats table (up to 30-day retention, 10 000 domain cap). No data leaves your device.</string>
     <string name="stats_chart_content_description">Bar chart of DNS queries per day</string>
+    <string name="stats_per_list_title">Blocks by filter list (counts only)</string>
+    <string name="extensions_blocked_today">Blocked %1$d today</string>
+    <string name="extensions_unused_hint">No hits today</string>
+    <string name="extensions_high_share_hint">High hit share</string>
     <string name="onboarding_title">Guided Setup</string>
     <string name="onboarding_headline">Welcome to Un-Blocker</string>
     <string name="onboarding_description">On-device DNS protection with zero cloud servers and zero telemetry. Choose a curated filter preset in Extensions or start protection from Home.</string>

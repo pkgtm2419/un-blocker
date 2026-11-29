@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.unblocker.app.R
+import com.unblocker.app.UnblockerApplication
 import com.unblocker.app.data.model.ExtensionFilter
 import com.unblocker.app.data.model.ExtensionPreset
 import com.unblocker.app.data.model.FilterCategories
@@ -30,6 +31,25 @@ class ExtensionsViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     private val repository = ExtensionRepository.getInstance(application)
+    private val todayEpochSec: Long = (System.currentTimeMillis() / 86_400_000L) * 86_400L
+
+    /**
+     * Today's per-list blocked counts mapped by catalog list ID (WP-42 / F42).
+     */
+    val todayHitsByList: StateFlow<Map<String, Long>> =
+        runCatching { (application as? UnblockerApplication)?.dailyListHitDao?.getHitsForDayFlow(todayEpochSec) }
+            .getOrNull()
+            ?.map { rows -> rows.associate { it.listId to it.hitCount } }
+            ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+            ?: MutableStateFlow(emptyMap())
+
+    /**
+     * Total blocked queries attributed across all lists today (WP-42 / F42).
+     */
+    val totalBlockedToday: StateFlow<Long> =
+        todayHitsByList
+            .map { hits -> hits.values.sum() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     /**
      * Complete extension catalog published by the repository.

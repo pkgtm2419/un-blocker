@@ -163,26 +163,48 @@ class ContentFilterEngine(
 
     private fun resolveSourceLabel(decision: com.unblocker.app.domain.model.BlockingDecision): String =
         when (decision.reasonCode) {
-            com.unblocker.app.domain.model.DecisionReason.USER_ALLOW -> "user_allow"
+            com.unblocker.app.domain.model.DecisionReason.USER_ALLOW -> {
+                "user_allow"
+            }
 
-            com.unblocker.app.domain.model.DecisionReason.USER_BLOCK -> "user_block"
+            com.unblocker.app.domain.model.DecisionReason.USER_BLOCK -> {
+                "user_block"
+            }
 
-            com.unblocker.app.domain.model.DecisionReason.PROTECTED -> "protected_domains"
+            com.unblocker.app.domain.model.DecisionReason.PROTECTED -> {
+                "protected_domains"
+            }
 
-            com.unblocker.app.domain.model.DecisionReason.PAUSED -> "protection_paused"
+            com.unblocker.app.domain.model.DecisionReason.PAUSED -> {
+                "protection_paused"
+            }
 
-            com.unblocker.app.domain.model.DecisionReason.LEARNED_EVIDENCE -> "local_evidence"
+            com.unblocker.app.domain.model.DecisionReason.LEARNED_EVIDENCE -> {
+                "local_evidence"
+            }
 
             com.unblocker.app.domain.model.DecisionReason.ADULT_STATIC,
             com.unblocker.app.domain.model.DecisionReason.ADULT_TLD,
             com.unblocker.app.domain.model.DecisionReason.ADULT_PATTERN,
-            -> "adult_filter"
+            -> {
+                "adult_filter"
+            }
 
             com.unblocker.app.domain.model.DecisionReason.STATIC_RULE,
             com.unblocker.app.domain.model.DecisionReason.ALLOWED,
-            -> decision.sourceId?.let { "list_$it" } ?: "bundled_filter"
+            -> {
+                decision.sourceId
+                    ?.takeIf { it > 0 }
+                    ?.let { id ->
+                        com.unblocker.app.logic.rules.ExtensionRuleStore
+                            .resolveCatalogId(id) ?: "list_$id"
+                    }
+                    ?: "bundled_filter"
+            }
 
-            else -> ""
+            else -> {
+                ""
+            }
         }
 
     /**

@@ -1,10 +1,13 @@
 package com.unblocker.app.data.logs
 
 import com.unblocker.app.services.VpnDiagnostics
+import com.unblocker.data.db.dao.DailyListHitDao
 import com.unblocker.data.db.dao.DailyStatDao
 import com.unblocker.data.db.dao.DailyWindowTotals
 import com.unblocker.data.db.dao.DomainLogDao
 import com.unblocker.data.db.dao.DomainStatUpsert
+import com.unblocker.data.db.dao.ListHitTotal
+import com.unblocker.data.db.entity.DailyListHitEntity
 import com.unblocker.data.db.entity.DailyStatEntity
 import com.unblocker.data.db.entity.DomainEventEntity
 import com.unblocker.data.db.entity.DomainStatEntity
@@ -176,6 +179,34 @@ class QueryLogSinkTest {
         override suspend fun clearAll() {
             cleared = true
             buckets.clear()
+        }
+    }
+
+    private class FakeDailyListHitDao : DailyListHitDao {
+        val counts = linkedMapOf<Pair<Long, String>, Long>()
+        var prunedCutoffDayEpoch: Long? = null
+        var cleared = false
+
+        override suspend fun upsertHitCount(
+            dayEpoch: Long,
+            listId: String,
+            delta: Long,
+        ) {
+            val key = dayEpoch to listId
+            counts[key] = (counts[key] ?: 0L) + delta
+        }
+
+        override fun getHitsForDayFlow(dayEpoch: Long): Flow<List<DailyListHitEntity>> = emptyFlow()
+
+        override fun getWindowListHitsFlow(fromDayEpoch: Long): Flow<List<ListHitTotal>> = emptyFlow()
+
+        override suspend fun pruneOlderThan(cutoffDayEpoch: Long) {
+            prunedCutoffDayEpoch = cutoffDayEpoch
+        }
+
+        override suspend fun clearAll() {
+            cleared = true
+            counts.clear()
         }
     }
 
@@ -433,5 +464,70 @@ class QueryLogSinkTest {
             QueryLogSink.clearHistory()
             assertTrue(fakeDailyDao.cleared)
             assertTrue(fakeDailyDao.buckets.isEmpty())
+        }
+
+    /**
+     * Verifies blocked queries increment daily per-list counters without domains, while allowed/failed do not.
+     */
+    @Test
+    fun testDailyPerListHitsRollupPruneAndClear() =
+        runBlocking {
+            val fakeDomainDao = FakeDomainLogDao()
+            val fakeDailyDao = FakeDailyStatDao()
+            val fakeListHitDao = FakeDailyListHitDao()
+            QueryLogSink.init(fakeDomainDao, fakeDailyDao, fakeListHitDao)
+
+            val daySec = 86_400L
+            val dayMs = daySec * 1000L
+            val batch =
+                listOf(
+                    QueryLogSink.LogItem(
+                        domain = "ad1.example.com",
+                        decision = 1,
+                        reason = 1,
+                        ts = dayMs + 1000L,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_BLOCKED,
+                        sourceLabel = "hagezi_multi_pro",
+                    ),
+                    QueryLogSink.LogItem(
+                        domain = "ad2.example.com",
+                        decision = 1,
+                        reason = 1,
+                        ts = dayMs + 2000L,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_BLOCKED,
+                        sourceLabel = "hagezi_multi_pro",
+                    ),
+                    QueryLogSink.LogItem(
+                        domain = "ok.example.com",
+                        decision = 0,
+                        reason = 0,
+                        ts = dayMs + 3000L,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_ALLOWED,
+                        sourceLabel = "hagezi_multi_pro",
+                    ),
+                    QueryLogSink.LogItem(
+                        domain = "fail.example.com",
+                        decision = 0,
+                        reason = 2,
+                        ts = dayMs + 4000L,
+                        generation = 1L,
+                        outcome = DomainStatEntity.OUTCOME_UPSTREAM_FAIL,
+                        sourceLabel = "upstream_dns",
+                    ),
+                )
+            QueryLogSink.flushBatch(batch)
+
+            assertEquals(2L, fakeListHitDao.counts[daySec to "hagezi_multi_pro"])
+            assertEquals(null, fakeListHitDao.counts[daySec to "upstream_dns"])
+
+            QueryLogSink.pruneOldLogs()
+            assertTrue((fakeListHitDao.prunedCutoffDayEpoch ?: 0L) > 0L)
+
+            QueryLogSink.clearHistory()
+            assertTrue(fakeListHitDao.cleared)
+            assertTrue(fakeListHitDao.counts.isEmpty())
         }
 }

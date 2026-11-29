@@ -128,7 +128,31 @@ object UnblockerMigrations {
         }
 
     /**
+     * Adds `daily_list_hit` table for daily per-list block counters (WP-42 / F42).
+     */
+    val MIGRATION_5_6 =
+        object : Migration(5, 6) {
+            /**
+             * Creates the version 6 `daily_list_hit` table if absent.
+             *
+             * @param db Connection supplied by Room for the migration transaction.
+             */
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_list_hit` (
+                        `day_epoch` INTEGER NOT NULL,
+                        `list_id`   TEXT NOT NULL,
+                        `hit_count` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`day_epoch`, `list_id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+    /**
      * Explicit migration paths registered by the database provider.
      */
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

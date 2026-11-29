@@ -55,6 +55,9 @@ object ExtensionRuleStore {
         val blockSuffix: Set<String>,
         val blockWildcard: Set<String>,
         val totalCount: Int,
+        val allowSources: Map<String, Int> = emptyMap(),
+        val blockSources: Map<String, Int> = emptyMap(),
+        val sourceIdToCatalogId: Map<Int, String> = emptyMap(),
     ) {
         companion object {
             val EMPTY =
@@ -92,10 +95,19 @@ object ExtensionRuleStore {
     private val ruleAdmission: RuleAdmission = DefaultRuleAdmission()
 
     /**
+     * Resolves a positive rule [sourceId] from [matchRule] back to its catalog extension ID.
+     */
+    fun resolveCatalogId(sourceId: Int): String? =
+        if (sourceId > 0) snapshot.sourceIdToCatalogId[sourceId] else null
+
+    /**
      * Matches normalized names against the current snapshot with allow precedence.
      *
+     * When multiple enabled lists admit the same hostname rule, first-match attribution applies:
+     * the returned [DnsRule.sourceId] belongs to the first list that inserted that rule.
+     *
      * @param rawDomain Hostname to normalize and match.
-     * @return Matching rule, or null for invalid names and unmatched input.
+     * @return Matching rule with first-match [DnsRule.sourceId], or null for invalid/unmatched input.
      */
     fun matchRule(rawDomain: String): DnsRule? {
         val domain = DomainName.normalize(rawDomain) ?: return null
@@ -104,10 +116,12 @@ object ExtensionRuleStore {
 
         // 1. Check Allow Rules first (exact and full domain suffix)
         if (domain in current.allowExact) {
-            return DnsRule(RuleAction.ALLOW, RuleKind.EXACT, domain, BlockingCategory.AD)
+            val src = current.allowSources[domain] ?: 0
+            return DnsRule(RuleAction.ALLOW, RuleKind.EXACT, domain, BlockingCategory.AD, src)
         }
         if (domain in current.allowSuffix) {
-            return DnsRule(RuleAction.ALLOW, RuleKind.SUFFIX, domain, BlockingCategory.AD)
+            val src = current.allowSources[domain] ?: 0
+            return DnsRule(RuleAction.ALLOW, RuleKind.SUFFIX, domain, BlockingCategory.AD, src)
         }
 
         if (current.allowSuffix.isNotEmpty() || current.allowWildcard.isNotEmpty()) {
@@ -119,10 +133,12 @@ object ExtensionRuleStore {
 
                 val parentSuffix = domain.substring(dotIndex + 1)
                 if (parentSuffix in current.allowSuffix) {
-                    return DnsRule(RuleAction.ALLOW, RuleKind.SUFFIX, parentSuffix, BlockingCategory.AD)
+                    val src = current.allowSources[parentSuffix] ?: 0
+                    return DnsRule(RuleAction.ALLOW, RuleKind.SUFFIX, parentSuffix, BlockingCategory.AD, src)
                 }
                 if (parentSuffix in current.allowWildcard) {
-                    return DnsRule(RuleAction.ALLOW, RuleKind.WILDCARD, parentSuffix, BlockingCategory.AD)
+                    val src = current.allowSources[parentSuffix] ?: 0
+                    return DnsRule(RuleAction.ALLOW, RuleKind.WILDCARD, parentSuffix, BlockingCategory.AD, src)
                 }
                 dotIndex = nextDot
             }
@@ -130,10 +146,12 @@ object ExtensionRuleStore {
 
         // 2. Check Block Rules (exact and full domain suffix)
         if (domain in current.blockExact) {
-            return DnsRule(RuleAction.BLOCK, RuleKind.EXACT, domain, BlockingCategory.AD)
+            val src = current.blockSources[domain] ?: 0
+            return DnsRule(RuleAction.BLOCK, RuleKind.EXACT, domain, BlockingCategory.AD, src)
         }
         if (domain in current.blockSuffix) {
-            return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, domain, BlockingCategory.AD)
+            val src = current.blockSources[domain] ?: 0
+            return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, domain, BlockingCategory.AD, src)
         }
 
         // Parent domain checks for suffix and wildcard
@@ -146,10 +164,12 @@ object ExtensionRuleStore {
 
                 val parentSuffix = domain.substring(dotIndex + 1)
                 if (parentSuffix in current.blockSuffix) {
-                    return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, parentSuffix, BlockingCategory.AD)
+                    val src = current.blockSources[parentSuffix] ?: 0
+                    return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, parentSuffix, BlockingCategory.AD, src)
                 }
                 if (parentSuffix in current.blockWildcard) {
-                    return DnsRule(RuleAction.BLOCK, RuleKind.WILDCARD, parentSuffix, BlockingCategory.AD)
+                    val src = current.blockSources[parentSuffix] ?: 0
+                    return DnsRule(RuleAction.BLOCK, RuleKind.WILDCARD, parentSuffix, BlockingCategory.AD, src)
                 }
                 dotIndex = nextDot
             }
@@ -208,17 +228,35 @@ object ExtensionRuleStore {
          */
         var count = 0
 
+        private val allowSources = HashMap<String, Int>()
+        private val blockSources = HashMap<String, Int>()
+        private val sourceIdToCatalogId = HashMap<Int, String>()
+
+        /**
+         * Registers a human-readable catalog identifier for a numeric [sourceId].
+         */
+        fun registerSource(
+            sourceId: Int,
+            catalogId: String,
+        ) {
+            if (sourceId > 0 && catalogId.isNotBlank()) {
+                sourceIdToCatalogId[sourceId] = catalogId
+            }
+        }
+
         /**
          * Parses one line and either admits its rule or counts its skip reason.
          *
          * @param line Raw filter-list line.
          * @param category Default content category attached to a parsed rule.
+         * @param sourceId Optional positive catalog source identifier (first-match wins on duplicates).
          */
         fun addLine(
             line: String,
             category: BlockingCategory = BlockingCategory.AD,
+            sourceId: Int = 0,
         ) {
-            val ctx = ParseContext(category = category)
+            val ctx = ParseContext(category = category, sourceId = sourceId)
             when (val res = parser.parse(line, ctx)) {
                 is ParsedLine.Rule -> addRule(res.rule)
                 is ParsedLine.Skipped -> skipCounters[res.why.ordinal]++
@@ -239,6 +277,7 @@ object ExtensionRuleStore {
             val added =
                 when (rule.action) {
                     RuleAction.ALLOW -> {
+                        if (rule.sourceId > 0) allowSources.putIfAbsent(rule.value, rule.sourceId)
                         when (rule.kind) {
                             RuleKind.EXACT -> allowExact.add(rule.value)
                             RuleKind.SUFFIX -> allowSuffix.add(rule.value)
@@ -247,6 +286,7 @@ object ExtensionRuleStore {
                     }
 
                     RuleAction.BLOCK -> {
+                        if (rule.sourceId > 0) blockSources.putIfAbsent(rule.value, rule.sourceId)
                         when (rule.kind) {
                             RuleKind.EXACT -> blockExact.add(rule.value)
                             RuleKind.SUFFIX -> blockSuffix.add(rule.value)
@@ -268,6 +308,9 @@ object ExtensionRuleStore {
                 blockSuffix = blockSuffix,
                 blockWildcard = blockWildcard,
                 totalCount = count,
+                allowSources = allowSources,
+                blockSources = blockSources,
+                sourceIdToCatalogId = sourceIdToCatalogId,
             )
 
         /**

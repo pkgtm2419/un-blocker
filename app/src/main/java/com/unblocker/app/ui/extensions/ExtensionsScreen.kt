@@ -111,6 +111,8 @@ fun ExtensionsScreen(
     val appliedPreset by viewModel.appliedPreset.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
+    val todayHitsByList by viewModel.todayHitsByList.collectAsState()
+    val totalBlockedToday by viewModel.totalBlockedToday.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var isSearchActive by remember { mutableStateOf(false) }
@@ -525,6 +527,8 @@ fun ExtensionsScreen(
                 items(filteredExtensions, key = { it.id }) { item ->
                     ExtensionCard(
                         item = item,
+                        todayHits = todayHitsByList[item.id] ?: 0L,
+                        totalTodayHits = totalBlockedToday,
                         onToggle = { enabled -> viewModel.toggleExtension(item.id, enabled) },
                         onUpdate = { viewModel.updateExtension(item.id) },
                         onDelete = { viewModel.removeCustomFilter(item.id) },
@@ -633,6 +637,8 @@ fun ExtensionCard(
     onToggle: (Boolean) -> Unit,
     onUpdate: () -> Unit,
     onDelete: () -> Unit,
+    todayHits: Long = 0L,
+    totalTodayHits: Long = 0L,
 ) {
     var showItemMenu by remember { mutableStateOf(false) }
 
@@ -756,6 +762,53 @@ fun ExtensionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
+
+                if (item.isEnabled) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.extensions_blocked_today, todayHits),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                        if (totalTodayHits >= 20L && todayHits == 0L && !item.isCustom) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.extensions_unused_hint),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        } else if (totalTodayHits >= 20L && todayHits * 10L >= totalTodayHits * 7L) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.extensions_high_share_hint),
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

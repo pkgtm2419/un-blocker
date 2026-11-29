@@ -26,6 +26,8 @@ Only syntactically matched top-level class/interface/object declarations (not se
 | `app/src/main/java/com/unblocker/app/data/model/FilterResult.kt` | class | `ContentType` |
 | `app/src/main/java/com/unblocker/app/data/model/FilterResult.kt` | class | `DetectionMethod` |
 | `app/src/main/java/com/unblocker/app/data/model/FilterResult.kt` | class | `FilterResult` |
+| `app/src/main/java/com/unblocker/app/data/preferences/AppLocaleHelper.kt` | class | `AppLanguageOption` |
+| `app/src/main/java/com/unblocker/app/data/preferences/AppLocaleHelper.kt` | object | `AppLocaleHelper` |
 | `app/src/main/java/com/unblocker/app/data/preferences/FilteringPreferences.kt` | class | `BlockingMode` |
 | `app/src/main/java/com/unblocker/app/data/preferences/FilteringPreferences.kt` | class | `FilteringPreferences` |
 | `app/src/main/java/com/unblocker/app/data/preferences/FilteringPreferences.kt` | class | `FilteringTier` |

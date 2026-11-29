@@ -1,6 +1,7 @@
 package com.unblocker.app
 
 import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import com.unblocker.app.data.preferences.AppLocaleHelper
 import com.unblocker.app.ui.MainScreen
 import com.unblocker.app.ui.adaptive.ProvideAdaptiveWindow
 import com.unblocker.app.ui.theme.UnblockerTheme
@@ -25,6 +27,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val pendingDeepLink = MutableStateFlow<String?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapBaseContext(newBase))
+    }
 
     /**
      * Initializes edge-to-edge rendering, captures any incoming `unblocker://` deep link,

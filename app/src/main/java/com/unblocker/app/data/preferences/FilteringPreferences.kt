@@ -668,10 +668,27 @@ class FilteringPreferences(
         _accentPalette.value = accent
     }
 
+    private val _appLanguage =
+        MutableStateFlow(
+            AppLocaleHelper.normalizeLanguageTag(prefs.getString(KEY_APP_LANGUAGE, "")),
+        )
+
+    /** Persisted BCP-47 per-app language override (`""` = System default, `"en"`, `"hi"`). */
+    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
+
+    /** Persists normalized per-app language preference. */
+    fun setAppLanguage(languageTag: String) {
+        val normalized = AppLocaleHelper.normalizeLanguageTag(languageTag)
+        prefs.edit().putString(KEY_APP_LANGUAGE, normalized).apply()
+        _appLanguage.value = normalized
+    }
+
     /**
      * Persisted preference keys and the application-scoped store accessor.
      */
     companion object {
+        internal const val PREFS_NAME = "unblocker_preferences"
+        internal const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_INITIALIZED = "initialized"
         private const val KEY_AD_BLOCKING = "ad_blocking_enabled"
         private const val KEY_ADULT_BLOCKING = "adult_blocking_enabled"

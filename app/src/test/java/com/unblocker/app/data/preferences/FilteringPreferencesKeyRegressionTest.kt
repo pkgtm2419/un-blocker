@@ -51,6 +51,7 @@ class FilteringPreferencesKeyRegressionTest {
         store.setThemeMode(com.unblocker.app.ui.theme.ThemeMode.AMOLED)
         store.setDynamicColorEnabled(true)
         store.setAccentPalette(com.unblocker.app.ui.theme.AppAccent.INDIGO)
+        store.setAppLanguage("hi")
         store.pauseProtection(durationMs = 60_000L)
 
         val data = backingPrefs.snapshot()
@@ -75,6 +76,7 @@ class FilteringPreferencesKeyRegressionTest {
         assertEquals("AMOLED", data["theme_mode"])
         assertTrue(data["dynamic_color"] as Boolean)
         assertEquals("INDIGO", data["accent_palette"])
+        assertEquals("hi", data["app_language"])
         assertTrue((data["paused_until"] as Long) > 0L)
     }
 

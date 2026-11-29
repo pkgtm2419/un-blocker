@@ -546,6 +546,11 @@
     <string name="settings_accent_emerald">Emerald</string>
     <string name="settings_accent_amber">Amber</string>
     <string name="settings_accent_rose">Rose</string>
+    <string name="settings_language_title">App Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_system_desc">Follow your Android device language preference.</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_hi">हिन्दी (Hindi)</string>
     <string name="home_shield_action_start">Start DNS protection</string>
     <string name="home_shield_action_stop">Stop DNS protection</string>
     <string name="home_shield_state_running">Protected · Local DNS active</string>

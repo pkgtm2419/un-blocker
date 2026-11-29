@@ -695,6 +695,8 @@ internal fun AppearanceSectionContent(
     onDynamicColorChanged: (Boolean) -> Unit = {},
     accentPalette: com.unblocker.app.ui.theme.AppAccent = com.unblocker.app.ui.theme.AppAccent.TEAL,
     onAccentSelected: (com.unblocker.app.ui.theme.AppAccent) -> Unit = {},
+    appLanguage: String = "",
+    onAppLanguageSelected: (String) -> Unit = {},
     onOpenBeyondDnsGuide: () -> Unit,
     onNavigateToOnboarding: () -> Unit,
 ) {
@@ -804,6 +806,30 @@ internal fun AppearanceSectionContent(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        SkeuomorphicCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_language_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                com.unblocker.app.data.preferences.AppLanguageOption.entries.forEach { option ->
+                    PolicyModeOptionRow(
+                        selected = appLanguage == option.tag,
+                        title = stringResource(option.titleRes),
+                        description =
+                            if (option == com.unblocker.app.data.preferences.AppLanguageOption.SYSTEM) {
+                                stringResource(R.string.settings_language_system_desc)
+                            } else {
+                                option.tag
+                            },
+                        onClick = { onAppLanguageSelected(option.tag) },
+                    )
                 }
             }
         }

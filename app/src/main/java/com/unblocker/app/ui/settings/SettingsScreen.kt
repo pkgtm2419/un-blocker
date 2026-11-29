@@ -166,6 +166,7 @@ fun SettingsScreen(
     val themeMode by preferences.themeMode.collectAsState()
     val dynamicColorEnabled by preferences.dynamicColorEnabled.collectAsState()
     val accentPalette by preferences.accentPalette.collectAsState()
+    val appLanguage by preferences.appLanguage.collectAsState()
 
     val isPrivateDnsActive by UnblockerVpnService.isPrivateDnsActive.collectAsState()
     val privateDnsServerName by UnblockerVpnService.privateDnsServerName.collectAsState()
@@ -618,6 +619,11 @@ fun SettingsScreen(
                     onDynamicColorChanged = { preferences.setDynamicColorEnabled(it) },
                     accentPalette = accentPalette,
                     onAccentSelected = { preferences.setAccentPalette(it) },
+                    appLanguage = appLanguage,
+                    onAppLanguageSelected = { tag ->
+                        com.unblocker.app.data.preferences.AppLocaleHelper
+                            .applyLanguage(context, tag)
+                    },
                     onOpenBeyondDnsGuide = { showBeyondDnsDialog = true },
                     onNavigateToOnboarding = onNavigateToOnboarding,
                 )

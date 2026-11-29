@@ -123,7 +123,7 @@ enum class SettingsSection(
         titleRes = R.string.settings_section_appearance_title,
         subtitleRes = R.string.settings_section_appearance_subtitle,
         icon = Icons.Default.AutoAwesome,
-        searchKeywords = listOf("beyond dns", "youtube", "onboarding", "setup", "theme", "guide", "language"),
+        searchKeywords = listOf("beyond dns", "youtube", "onboarding", "setup", "theme", "guide", "language", "hindi", "locale"),
     ),
     ABOUT(
         slug = "about",

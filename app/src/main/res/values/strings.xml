@@ -554,6 +554,7 @@
     <string name="home_shield_state_paused">Protection temporarily paused</string>
     <string name="home_shield_state_autopause_wifi">Auto-paused on Wi-Fi</string>
     <string name="home_shield_state_autopause_cellular">Auto-paused on mobile data</string>
+    <string name="logs_detail_pane_empty">Select a domain on the left to inspect its decision breakdown and quick actions.</string>
 
     <!-- Plural resources -->
     <plurals name="learn_domain_queries">

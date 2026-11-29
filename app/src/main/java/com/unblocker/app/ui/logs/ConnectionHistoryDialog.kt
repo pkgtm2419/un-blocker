@@ -115,13 +115,57 @@ fun ConnectionHistoryDialog(
             }
         },
         text = {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
+            ConnectionDetailBody(
+                stat = stat,
+                events = events,
+                onDismissAfterAction = onDismiss,
+                onAllow = onAllow,
+                onBlock = onBlock,
+                onAllowWholeSite = onAllowWholeSite,
+                onProtectDomain = onProtectDomain,
+                onReset = onReset,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.action_close),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * Reusable domain detail inspector body displaying overview metrics, Why? explanation,
+ * chronological events table, and quick rule overrides (used by both [ConnectionHistoryDialog]
+ * and tablet two-pane `LogViewerScreen`, WP-52).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ConnectionDetailBody(
+    stat: DomainStatEntity,
+    events: List<DomainEventEntity>,
+    onDismissAfterAction: () -> Unit = {},
+    onAllow: (() -> Unit)? = null,
+    onBlock: (() -> Unit)? = null,
+    onAllowWholeSite: (() -> Unit)? = null,
+    onProtectDomain: (() -> Unit)? = null,
+    onReset: (() -> Unit)? = null,
+) {
+    val isDark = LocalIsDarkTheme.current
+    val shortDateFormat = remember { SimpleDateFormat("MMM dd, yyyy HH:mm:ss", Locale.getDefault()) }
+    val fullDateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
                 // Connection Overview Summary Card
                 Surface(
                     shape = RoundedCornerShape(12.dp),

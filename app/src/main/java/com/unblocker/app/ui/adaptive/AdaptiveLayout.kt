@@ -17,6 +17,29 @@ enum class WindowWidthClass {
 }
 
 /**
+ * Pure breakpoint and layout-mode policy shared by `MainScreen`, `SettingsScreen`, `LogViewerScreen`,
+ * and unit tests (WP-52).
+ */
+object AdaptiveLayoutPolicy {
+    const val MEDIUM_BREAKPOINT_DP: Int = 600
+    const val EXPANDED_BREAKPOINT_DP: Int = 840
+
+    /** Maps window width in dp to Material 3 width classes. */
+    fun widthClassFor(widthDp: Int): WindowWidthClass =
+        when {
+            widthDp < MEDIUM_BREAKPOINT_DP -> WindowWidthClass.COMPACT
+            widthDp < EXPANDED_BREAKPOINT_DP -> WindowWidthClass.MEDIUM
+            else -> WindowWidthClass.EXPANDED
+        }
+
+    /** Returns true when a start-side `NavigationRail` replaces the compact bottom floating pill. */
+    fun useNavigationRail(widthClass: WindowWidthClass): Boolean = widthClass != WindowWidthClass.COMPACT
+
+    /** Returns true when wide windows should render Logs and Settings list-detail panes side-by-side. */
+    fun useTwoPaneDetail(widthClass: WindowWidthClass): Boolean = widthClass != WindowWidthClass.COMPACT
+}
+
+/**
  * Constraints and orientation snapshot supplied to adaptive content.
  *
  * @property widthClass Width bucket derived from 600 dp and 840 dp breakpoints.
@@ -56,12 +79,7 @@ fun ProvideAdaptiveWindow(content: @Composable () -> Unit) {
         val height = maxHeight
         val isLandscape = width > height
 
-        val widthClass =
-            when {
-                width < 600.dp -> WindowWidthClass.COMPACT
-                width < 840.dp -> WindowWidthClass.MEDIUM
-                else -> WindowWidthClass.EXPANDED
-            }
+        val widthClass = AdaptiveLayoutPolicy.widthClassFor(width.value.toInt())
 
         val dimensions =
             WindowDimensions(
@@ -76,3 +94,4 @@ fun ProvideAdaptiveWindow(content: @Composable () -> Unit) {
         }
     }
 }
+

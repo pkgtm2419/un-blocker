@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.unblocker.app.R
+import com.unblocker.app.data.preferences.FilteringPreferences
 import com.unblocker.app.ui.components.SkeuomorphicCard
+import com.unblocker.app.ui.settings.OnDeviceLearningCard
 import com.unblocker.app.ui.theme.AdBlockedRed
 import com.unblocker.app.ui.theme.AllowedGreen
 import com.unblocker.app.ui.theme.LocalIsDarkTheme
@@ -63,16 +65,19 @@ import java.util.Locale
  * Full statistics dashboard destination (WP-40 / F40).
  *
  * Displays a 7/30-day bar chart (Compose Canvas), block rate summary, today's totals,
- * and top 10 blocked domains from lifetime domain_stats aggregates.
+ * top 10 blocked domains from lifetime domain_stats aggregates, and (when [preferences] is
+ * supplied) the On-Device Learning window age and Strict Analytics Blocking toggle.
  * No chart dependency is added; rendering uses only Compose Canvas primitives.
  *
  * @param onNavigateBack Called when the user taps the back navigation icon.
+ * @param preferences Optional persisted preferences used to display on-device learning controls.
  * @param viewModel Hilt-injected [StatisticsViewModel].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
     onNavigateBack: () -> Unit,
+    preferences: FilteringPreferences? = null,
     viewModel: StatisticsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -197,6 +202,17 @@ fun StatisticsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+
+            // — On-device learning controls card
+            if (preferences != null) {
+                val blockAnalyticsBreakage by preferences.blockAnalyticsBreakage.collectAsState()
+                OnDeviceLearningCard(
+                    daysSinceInstall = preferences.getDaysSinceInstall(),
+                    blockAnalyticsBreakage = blockAnalyticsBreakage,
+                    onBlockAnalyticsBreakageChanged = { preferences.setBlockAnalyticsBreakage(it) },
+                    modifier = Modifier.widthIn(max = 420.dp),
+                )
             }
 
             // — Bar chart card

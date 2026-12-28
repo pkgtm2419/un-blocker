@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,7 +74,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.unblocker.app.R
+import com.unblocker.app.data.logs.QueryLogSink
 import com.unblocker.app.data.preferences.FilteringPreferences
 import com.unblocker.app.services.QuickStartManager
 import com.unblocker.app.services.ServiceStatus
@@ -120,6 +125,7 @@ fun SettingsScreen(
     backupViewModel: SettingsBackupViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val resources = LocalResources.current
     val haptic = LocalHapticFeedback.current
     val dimensions = LocalWindowDimensions.current
@@ -183,6 +189,18 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         UnblockerVpnService.checkPrivateDns(context)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    postureRefreshTrigger++
+                    UnblockerVpnService.checkPrivateDns(context)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val exportLauncher =
@@ -485,7 +503,11 @@ fun SettingsScreen(
                                     ),
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    activeSectionSlug = section.slug
+                                    when (section) {
+                                        SettingsSection.FILTERS -> onNavigateToExtensions()
+                                        SettingsSection.LEARNING -> onNavigateToStatistics()
+                                        else -> activeSectionSlug = section.slug
+                                    }
                                 },
                             )
                         }
@@ -547,7 +569,10 @@ fun SettingsScreen(
             SettingsSection.PRIVACY -> {
                 PrivacySectionContent(
                     isQueryLoggingPaused = isQueryLoggingPaused,
-                    onQueryLoggingPausedChanged = { preferences.setQueryLoggingPaused(it) },
+                    onQueryLoggingPausedChanged = { paused ->
+                        preferences.setQueryLoggingPaused(paused)
+                        QueryLogSink.setLoggingPaused(paused)
+                    },
                     hideFromRecents = hideFromRecents,
                     onHideFromRecentsChanged = { preferences.setHideFromRecents(it) },
                     onExportCsv = {

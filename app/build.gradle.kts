@@ -143,6 +143,12 @@ android {
     androidResources {
         noCompress += listOf("bin")
     }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -152,6 +158,9 @@ kotlin {
 }
 
 androidComponents {
+    beforeVariants(selector().all()) { variantBuilder ->
+        variantBuilder.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
     onVariants { variant ->
         variant.outputs.forEach { output ->
             val vName = output.versionName.orNull ?: "3.0.0"

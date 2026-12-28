@@ -351,6 +351,10 @@ object DeepLinkParser {
         if (!sectionPattern.matches(slug) || slug !in allowedSettingsSections) {
             return DeepLinkResult.Invalid("Unknown settings section: $slug")
         }
-        return DeepLinkResult.Matched(AppRoute.Settings(section = slug))
+        return when (slug) {
+            "filters" -> DeepLinkResult.Matched(AppRoute.Extensions)
+            "learning" -> DeepLinkResult.Matched(AppRoute.Statistics)
+            else -> DeepLinkResult.Matched(AppRoute.Settings(section = slug))
+        }
     }
 }

@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -191,4 +192,23 @@ class LogViewModelBatchTest {
             assertTrue(dao.prunedEvents)
             assertTrue(dao.prunedStats)
         }
+
+    @Test
+    fun isLoggingPausedReflectsExternalPreferenceUpdatesAndToggle() {
+        val prefs = FakePrefs()
+        val vm = LogViewModel(StubDao(), RecordingGateway(), prefs)
+
+        assertFalse(vm.isLoggingPaused.value)
+
+        prefs.setQueryLoggingPaused(true)
+        assertTrue(vm.isLoggingPaused.value)
+
+        prefs.setQueryLoggingPaused(false)
+        assertFalse(vm.isLoggingPaused.value)
+
+        vm.toggleLoggingPaused()
+        assertTrue(vm.isLoggingPaused.value)
+        assertTrue(prefs.isQueryLoggingPaused.value)
+        assertTrue(QueryLogSink.isLoggingPaused())
+    }
 }

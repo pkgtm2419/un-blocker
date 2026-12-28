@@ -37,7 +37,7 @@ import java.util.concurrent.RejectedExecutionException
  * and submits domain decisions to the separately controlled local query-log sink.
  */
 class UnblockerVpnService : VpnService() {
-    private var activeRun: TunnelRun? = null
+    private val runCoordinator = TunnelRunCoordinator(lifecycleLock, session)
 
     private val dnsCache =
         com.unblocker.app.logic.dns
@@ -177,8 +177,8 @@ class UnblockerVpnService : VpnService() {
             return START_NOT_STICKY
         }
         if (ACTION_REBUILD_TUNNEL == action) {
-            if (activeRun?.running?.get() == true) {
-                stopVpn(publishStopped = false)
+            if (runCoordinator.hasRunningTunnel()) {
+                stopVpn(publishStopped = false, removeForeground = false)
                 startVpn(startId)
             } else if (preferences.isolatedSessionActive.value) {
                 startVpn(startId)
@@ -198,14 +198,14 @@ class UnblockerVpnService : VpnService() {
             return START_STICKY
         }
         if (ACTION_REFRESH_STATUS == action) {
-            if (activeRun?.running?.get() == true) {
+            if (runCoordinator.isActiveRunRunning()) {
                 updateNotification()
             }
             VpnControlActions.notifySystemSurfaces(this)
             return START_STICKY
         }
 
-        if (activeRun?.running?.get() != true) {
+        if (!runCoordinator.hasRunningTunnel()) {
             startVpn(startId)
         }
 
@@ -213,12 +213,7 @@ class UnblockerVpnService : VpnService() {
     }
 
     private fun startVpn(startId: Int) {
-        val run =
-            synchronized(lifecycleLock) {
-                if (activeRun?.running?.get() == true) return
-                activeRun?.close()
-                TunnelRun(session.begin(), startId).also { activeRun = it }
-            }
+        val run = runCoordinator.beginRun(startId) ?: return
         try {
             createNotificationChannel()
             startForeground(NOTIFICATION_ID, buildNotification())
@@ -229,12 +224,12 @@ class UnblockerVpnService : VpnService() {
             return
         }
 
-        run.thread =
+        val worker =
             Thread({
                 runVpnLoop(run)
-            }, "UnblockerVpnWorker").apply {
-                start()
-            }
+            }, "UnblockerVpnWorker")
+        run.thread = worker
+        worker.start()
     }
 
     private fun runVpnLoop(run: TunnelRun) {
@@ -302,7 +297,7 @@ class UnblockerVpnService : VpnService() {
                 builder.setMetered(false)
             }
             synchronized(lifecycleLock) {
-                if (!isRunning.get() || !session.owns(run.owner)) return
+                if (runCoordinator.activeRun !== run || !isRunning.get() || !session.owns(run.owner)) return
                 localInterface = builder.establish() ?: error("VPN establishment failed")
                 run.descriptor = localInterface
                 inputStream = FileInputStream(localInterface!!.fileDescriptor)
@@ -613,15 +608,14 @@ class UnblockerVpnService : VpnService() {
             )
         } finally {
             synchronized(lifecycleLock) {
-                val failed = isRunning.get()
-                run.close()
-                if (failed && session.owns(run.owner)) {
-                    session.failed(run.owner)
+                val cleanup = runCoordinator.cleanupLoopRun(run)
+                if (cleanup.shouldFailSession) {
                     preferences.setServiceRunning(false)
                     if (preferences.isolatedSessionActive.value) {
                         preferences.setIsolatedSession(false, null)
                         RecordingSessionManager.instance.stopSession()
                     }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf(run.startId)
                 }
             }
@@ -806,7 +800,7 @@ class UnblockerVpnService : VpnService() {
         preferences.setActiveTransport(effective)
         val nextAutoPaused = preferences.currentAutoPausedTransport()
         if (prevAutoPaused != nextAutoPaused) {
-            if (activeRun?.running?.get() == true) {
+            if (runCoordinator.isActiveRunRunning()) {
                 updateNotification()
             }
             VpnControlActions.notifySystemSurfaces(this)
@@ -941,27 +935,33 @@ class UnblockerVpnService : VpnService() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun stopVpn(publishStopped: Boolean = true) {
+    private fun stopVpn(
+        publishStopped: Boolean = true,
+        removeForeground: Boolean = true,
+    ) {
+        val stopResult: TunnelRunCoordinator.StopResult
         synchronized(lifecycleLock) {
-            val run = activeRun
-            run?.close()
-            if (run == null || session.owns(run.owner)) {
-                preferences.setServiceRunning(false)
-                if (session.status.value != ServiceStatus.ERROR) {
-                    if (publishStopped) session.stop() else session.stopping()
+            stopResult =
+                runCoordinator.stopCurrentRun(publishStopped = publishStopped) {
+                    preferences.setServiceRunning(false)
                 }
-            }
             dnsCache.clear()
-            updatePrivateDnsState(null)
+            if (removeForeground) {
+                updatePrivateDnsState(null)
+            }
         }
+        // Join outside lifecycleLock so the worker thread can acquire lifecycleLock in its finally cleanup.
+        runCoordinator.joinPreviousThread(stopResult.previousRun?.thread)
         runCatching {
             com.unblocker.app.logic.analysis.DeviceLearning
                 .flush()
         }
 
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        transportTracker.clear()
-        runCatching { preferences.setActiveTransport(null) }
+        if (removeForeground) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            transportTracker.clear()
+            runCatching { preferences.setActiveTransport(null) }
+        }
         VpnControlActions.notifySystemSurfaces(this)
     }
 
@@ -1009,6 +1009,128 @@ class UnblockerVpnService : VpnService() {
             stopVpn(publishStopped = false)
             stopSelf()
         }
+    }
+
+    /**
+     * Coordinates [TunnelRun] identity, rebuild teardown, and worker `finally` cleanup under [lifecycleLock].
+     */
+    internal class TunnelRunCoordinator(
+        private val lifecycleLock: Any,
+        private val session: VpnSessionState,
+    ) {
+        /**
+         * Bounded join constants for tunnel teardown.
+         */
+        companion object {
+            /**
+             * Maximum time in milliseconds to wait for an exiting worker thread during teardown.
+             */
+            const val DEFAULT_THREAD_JOIN_TIMEOUT_MS = 1_500L
+        }
+
+        /**
+         * Currently active tunnel run, or null when stopped or mid-teardown.
+         */
+        @Volatile
+        var activeRun: TunnelRun? = null
+            private set
+
+        /**
+         * Outcome of stopping the current run prior to joining its worker thread.
+         */
+        data class StopResult(
+            val previousRun: TunnelRun?,
+            val shouldClearRunningState: Boolean,
+        )
+
+        /**
+         * Outcome of a worker thread's `finally` cleanup check.
+         */
+        data class LoopCleanupResult(
+            val isCurrentRun: Boolean,
+            val shouldFailSession: Boolean,
+        )
+
+        /**
+         * Fast lock-free check for whether the current run reports active.
+         */
+        fun isActiveRunRunning(): Boolean = activeRun?.running?.get() == true
+
+        /**
+         * Synchronized check for whether a tunnel run is currently active.
+         */
+        fun hasRunningTunnel(): Boolean =
+            synchronized(lifecycleLock) {
+                activeRun?.running?.get() == true
+            }
+
+        /**
+         * Allocates and registers a new [TunnelRun] if none is currently running.
+         */
+        fun beginRun(startId: Int): TunnelRun? =
+            synchronized(lifecycleLock) {
+                if (activeRun?.running?.get() == true) return@synchronized null
+                activeRun?.close()
+                TunnelRun(session.begin(), startId).also { activeRun = it }
+            }
+
+        /**
+         * Closes and clears [activeRun] under [lifecycleLock] and transitions [session] to stopping/stopped.
+         */
+        fun stopCurrentRun(
+            publishStopped: Boolean,
+            onClearRunningState: () -> Unit = {},
+        ): StopResult =
+            synchronized(lifecycleLock) {
+                val run = activeRun
+                activeRun = null
+                run?.close()
+                val ownsSession = run == null || session.owns(run.owner)
+                if (ownsSession) {
+                    onClearRunningState()
+                    if (session.status.value != ServiceStatus.ERROR) {
+                        if (publishStopped) session.stop() else session.stopping()
+                    }
+                }
+                StopResult(previousRun = run, shouldClearRunningState = ownsSession)
+            }
+
+        /**
+         * Waits up to [timeoutMs] outside [lifecycleLock] for [thread] to exit after fd close and interrupt.
+         */
+        fun joinPreviousThread(
+            thread: Thread?,
+            timeoutMs: Long = DEFAULT_THREAD_JOIN_TIMEOUT_MS,
+        ): Boolean {
+            if (thread == null || thread === Thread.currentThread()) return false
+            runCatching { thread.join(timeoutMs) }
+            return !thread.isAlive
+        }
+
+        /**
+         * Guards worker `finally` cleanup so a slow-exiting run cannot clobber a replacement [activeRun].
+         */
+        fun cleanupLoopRun(run: TunnelRun): LoopCleanupResult =
+            synchronized(lifecycleLock) {
+                val isCurrentRun = activeRun === run
+                val failed = run.running.get()
+                run.close()
+                if (!isCurrentRun) {
+                    return@synchronized LoopCleanupResult(
+                        isCurrentRun = false,
+                        shouldFailSession = false,
+                    )
+                }
+                activeRun = null
+                val shouldFailSession = failed && session.owns(run.owner)
+                if (shouldFailSession) {
+                    session.failed(run.owner)
+                }
+                LoopCleanupResult(
+                    isCurrentRun = true,
+                    shouldFailSession = shouldFailSession,
+                )
+            }
     }
 
     /**
@@ -1206,6 +1328,10 @@ class UnblockerVpnService : VpnService() {
 
         /**
          * Rebuilds the active VPN tunnel to apply updated package routing rules (e.g. isolated Learn mode).
+         *
+         * Uses [Context.startService] because rebuild targets a live foreground service and preserves
+         * foreground state across teardown/re-establishment without risking Android 8+ foreground timeout
+         * crashes if the service is no longer running.
          *
          * @param context Context used to deliver the rebuild command.
          */

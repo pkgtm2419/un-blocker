@@ -99,12 +99,10 @@ class LogViewModel
          */
         val selectedDomains: StateFlow<Set<String>> = _selectedDomains.asStateFlow()
 
-        private val _isLoggingPaused = MutableStateFlow(preferences.isQueryLoggingPaused.value)
-
         /**
-         * Pause state exposed by this ViewModel and synchronized to the sink when toggled here.
+         * Reactive query logging pause state backed directly by [preferences].
          */
-        val isLoggingPaused: StateFlow<Boolean> = _isLoggingPaused.asStateFlow()
+        val isLoggingPaused: StateFlow<Boolean> = preferences.isQueryLoggingPaused
 
         private val aggregateFlow =
             domainLogDao
@@ -227,8 +225,7 @@ class LogViewModel
          * Toggles new log capture and persists the pause flag while retaining queued and stored history.
          */
         fun toggleLoggingPaused() {
-            val newState = !_isLoggingPaused.value
-            _isLoggingPaused.value = newState
+            val newState = !preferences.isQueryLoggingPaused.value
             preferences.setQueryLoggingPaused(newState)
             QueryLogSink.setLoggingPaused(newState)
         }

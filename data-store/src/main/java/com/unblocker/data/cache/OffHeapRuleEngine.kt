@@ -81,17 +81,17 @@ class OffHeapRuleEngine
         }
 
         /**
-         * Checks if [domain] or any of its parent domain suffixes are blocked.
+         * Checks if [domain] or any of its multi-label parent domain suffixes are blocked.
          *
-         * Walks labels from left to right without allocating any substring or string objects.
+         * Walks labels from left to right without allocating any substring or string objects,
+         * stopping before the final single-label TLD to prevent accidental TLD-wide blocking.
          * For example, checking "a.b.doubleclick.net" tests:
          * 1. "a.b.doubleclick.net" (startIdx = 0)
          * 2. "b.doubleclick.net" (startIdx = 2)
          * 3. "doubleclick.net" (startIdx = 4)
-         * 4. "net" (startIdx = 16)
          *
          * @param domain The target domain as a CharSequence.
-         * @return True if [domain] or an enclosing parent domain is blocked.
+         * @return True if [domain] or an enclosing multi-label parent domain is blocked.
          */
         fun isDomainBlocked(domain: CharSequence): Boolean {
             if (domain.isEmpty()) return false
@@ -100,10 +100,11 @@ class OffHeapRuleEngine
             val fullHash = RuleCompiler.fnv1a64(domain, 0, domain.length)
             if (isHashBlocked(fullHash)) return true
 
-            // 2. Walk domain labels from left to right at each dot separator
+            // 2. Walk multi-label parent suffixes from left to right, skipping the final single-label TLD
             val domainLength = domain.length
             for (i in 0 until domainLength) {
                 if (domain[i] == '.' && i + 1 < domainLength) {
+                    if (domain.indexOf('.', i + 1) == -1) break
                     val suffixHash = RuleCompiler.fnv1a64(domain, i + 1, domainLength)
                     if (isHashBlocked(suffixHash)) return true
                 }

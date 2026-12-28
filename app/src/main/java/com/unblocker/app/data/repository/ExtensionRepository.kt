@@ -20,6 +20,7 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.net.URL
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Most recently reported downloaded-rule admission state.
@@ -95,10 +96,16 @@ class ExtensionRepository private constructor(
     val appliedPreset: StateFlow<ExtensionPreset?> = _appliedPreset.asStateFlow()
 
     private val reloadLock = Any()
+    private val reloadGeneration = AtomicLong(1L)
+
+    @Volatile
+    private var loadedGeneration = 0L
 
     init {
         loadExtensions()
-        reloadActiveRulesAsync()
+        scope.launch {
+            ensureActiveRulesLoaded()
+        }
     }
 
     /**
@@ -248,51 +255,79 @@ class ExtensionRepository private constructor(
     }
 
     /**
+     * Ensures active rules are loaded at least once for the current configuration, coalescing with
+     * any in-flight initial load instead of re-parsing immediately after it completes.
+     */
+    fun ensureActiveRulesLoaded() {
+        val currentGen = reloadGeneration.get()
+        if (loadedGeneration == currentGen &&
+            (ExtensionRuleStore.ruleCount > 0 || _extensions.value.none { it.isEnabled })
+        ) {
+            return
+        }
+        synchronized(reloadLock) {
+            val targetGen = reloadGeneration.get()
+            if (loadedGeneration == targetGen &&
+                (ExtensionRuleStore.ruleCount > 0 || _extensions.value.none { it.isEnabled })
+            ) {
+                return
+            }
+            performReloadLocked(targetGen)
+        }
+    }
+
+    /**
      * Rebuilds active rules from bundled data and enabled cached lists. Unreadable sources are skipped.
      *
      * This performs file I/O on the calling thread; use [reloadActiveRulesAsync] from UI callers.
      */
     fun reloadActiveRules() {
         synchronized(reloadLock) {
-            try {
-                val builder = ExtensionRuleStore.Builder()
+            val targetGen = reloadGeneration.incrementAndGet()
+            performReloadLocked(targetGen)
+        }
+    }
 
-                // 1. Load cached rule files for all currently enabled extensions first (first-match attribution)
-                var nextSourceId = 1
-                for (ext in _extensions.value) {
-                    if (!ext.isEnabled) continue
-                    val ruleFile = File(extensionsDir, "${ext.id}.rules")
-                    if (ruleFile.exists()) {
-                        val sourceId = nextSourceId++
-                        builder.registerSource(sourceId, ext.id)
-                        runCatching {
-                            ruleFile.forEachLine { line ->
-                                builder.addLine(line, sourceId = sourceId)
-                            }
-                        }
-                    }
-                }
+    private fun performReloadLocked(targetGen: Long) {
+        try {
+            val builder = ExtensionRuleStore.Builder()
 
-                // 2. Load bundled default rules as fallback if any extension is enabled
-                val anyEnabled = _extensions.value.any { it.isEnabled }
-                if (anyEnabled) {
-                    val bundledSourceId = nextSourceId
-                    builder.registerSource(bundledSourceId, "bundled_rules")
+            // 1. Load cached rule files for all currently enabled extensions first (first-match attribution)
+            var nextSourceId = 1
+            for (ext in _extensions.value) {
+                if (!ext.isEnabled) continue
+                val ruleFile = File(extensionsDir, "${ext.id}.rules")
+                if (ruleFile.exists()) {
+                    val sourceId = nextSourceId++
+                    builder.registerSource(sourceId, ext.id)
                     runCatching {
-                        context.assets.open("extensions/bundled_rules.txt").use { stream ->
-                            BufferedReader(InputStreamReader(stream)).useLines { lines ->
-                                for (line in lines) {
-                                    builder.addLine(line, sourceId = bundledSourceId)
-                                }
+                        ruleFile.forEachLine { line ->
+                            builder.addLine(line, sourceId = sourceId)
+                        }
+                    }
+                }
+            }
+
+            // 2. Load bundled default rules as fallback if any extension is enabled
+            val anyEnabled = _extensions.value.any { it.isEnabled }
+            if (anyEnabled) {
+                val bundledSourceId = nextSourceId
+                builder.registerSource(bundledSourceId, "bundled_rules")
+                runCatching {
+                    context.assets.open("extensions/bundled_rules.txt").use { stream ->
+                        BufferedReader(InputStreamReader(stream)).useLines { lines ->
+                            for (line in lines) {
+                                builder.addLine(line, sourceId = bundledSourceId)
                             }
                         }
                     }
                 }
-
-                ExtensionRuleStore.applyBuilder(builder)
-            } catch (_: Exception) {
-                // Safe fallback
             }
+
+            ExtensionRuleStore.applyBuilder(builder)
+            loadedGeneration = targetGen
+        } catch (_: Exception) {
+            // Safe fallback
         }
     }
 

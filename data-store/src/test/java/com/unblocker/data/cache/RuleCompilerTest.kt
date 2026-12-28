@@ -8,7 +8,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.BufferedReader
+import java.io.DataOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.StringReader
 
 /**
@@ -157,6 +159,58 @@ class RuleCompilerTest {
         assertFalse(
             "example.org must not be blocked",
             engine.isDomainBlocked("example.org"),
+        )
+    }
+
+    /**
+     * Verifies that [OffHeapRuleEngine.isDomainBlocked] does not match single-label TLD hashes
+     * during parent suffix traversal while still matching multi-label domain rules.
+     */
+    @Test
+    fun testOffHeapEngineDoesNotMatchSingleLabelTldHash() {
+        val indexFile = File(tempFolder.root, "tld_collision_test.bin")
+        val hashes =
+            longArrayOf(
+                RuleCompiler.fnv1a64("net"),
+                RuleCompiler.fnv1a64("com"),
+                RuleCompiler.fnv1a64("badactor.com"),
+                RuleCompiler.fnv1a64("doubleclick.net"),
+            ).apply { sort() }
+
+        DataOutputStream(FileOutputStream(indexFile)).use { out ->
+            for (hash in hashes) {
+                out.writeLong(hash)
+            }
+        }
+
+        val engine =
+            OffHeapRuleEngine().apply {
+                reloadFromFile(indexFile)
+            }
+
+        assertFalse(
+            "Unlisted .com domain must not be blocked via TLD hash",
+            engine.isDomainBlocked("example.com"),
+        )
+        assertFalse(
+            "Unlisted .net subdomain must not be blocked via TLD hash",
+            engine.isDomainBlocked("a.b.example.net"),
+        )
+        assertTrue(
+            "Multi-label rule badactor.com must remain blocked",
+            engine.isDomainBlocked("badactor.com"),
+        )
+        assertTrue(
+            "Subdomain of badactor.com must remain blocked",
+            engine.isDomainBlocked("sub.badactor.com"),
+        )
+        assertTrue(
+            "Multi-label rule doubleclick.net must remain blocked",
+            engine.isDomainBlocked("doubleclick.net"),
+        )
+        assertTrue(
+            "Subdomain of doubleclick.net must remain blocked",
+            engine.isDomainBlocked("a.b.doubleclick.net"),
         )
     }
 }

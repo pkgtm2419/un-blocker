@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,6 +72,7 @@ import com.unblocker.app.ui.theme.Slate400
 import com.unblocker.app.ui.theme.Slate800
 import com.unblocker.app.ui.theme.TealAccent
 import com.unblocker.app.ui.theme.rememberVpnStateColors
+import kotlinx.coroutines.delay
 
 /**
  * Renders the home shield start/stop control and adult-domain filtering toggle.
@@ -99,6 +101,17 @@ fun UnblockerScreen(
     val isRunning = serviceStatus == ServiceStatus.RUNNING
 
     val adultBlockingEnabled by preferences.adultBlockingEnabled.collectAsState()
+    val pausedUntil by preferences.pausedUntil.collectAsState()
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(pausedUntil) {
+        nowMillis = System.currentTimeMillis()
+        while (pausedUntil > nowMillis) {
+            delay((pausedUntil - nowMillis).coerceAtMost(60_000L) + 50L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
+
     val autoPauseOnWifi by preferences.autoPauseOnWifi.collectAsState()
     val autoPauseOnCellular by preferences.autoPauseOnCellular.collectAsState()
     val activeTransport by preferences.activeTransport.collectAsState()
@@ -211,7 +224,7 @@ fun UnblockerScreen(
                     )
 
                     // Interactive shield logo container without background border/card
-                    val timedPauseActive = preferences.pausedUntil.collectAsState().value > System.currentTimeMillis()
+                    val timedPauseActive = pausedUntil > nowMillis
                     val shieldActionDesc =
                         stringResource(
                             if (isRunning) {
@@ -349,7 +362,7 @@ fun UnblockerScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Accessible Live-Region VPN Status Pill (never relies on color alone)
-                val timedPauseNow = preferences.pausedUntil.collectAsState().value > System.currentTimeMillis()
+                val timedPauseNow = pausedUntil > nowMillis
                 val liveStatusText =
                     when {
                         isRunning && autoPausedTransport == NetworkTransportKind.WIFI -> {

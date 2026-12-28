@@ -1,10 +1,20 @@
 package com.unblocker.app.logic
 
+import com.unblocker.app.domain.model.BlockingCategory
+import com.unblocker.app.logic.rules.CompiledRuleSet
+import com.unblocker.app.logic.rules.DnsRule
+import com.unblocker.app.logic.rules.RuleAction
+import com.unblocker.app.logic.rules.RuleKind
+import com.unblocker.data.cache.OffHeapRuleEngine
+import com.unblocker.data.cache.RuleCompiler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.BufferedReader
+import java.io.File
+import java.io.StringReader
 
 /**
  * Regression coverage for ad detector.
@@ -144,5 +154,51 @@ class AdDetectorTest {
 
         val (isMovie3, _) = adDetector.isAdDomain("gamesleech.com")
         assertFalse("gamesleech.com base site should not be classified as ad", isMovie3)
+    }
+
+    /**
+     * Verifies that ALLOW rules in activeRuleSet override BLOCK entries in OffHeapRuleEngine.
+     */
+    @Test
+    fun testActiveRuleSetAllowOverridesOffHeapBlock() {
+        val tempFile =
+            File.createTempFile("offheap_allow_override", ".bin").apply {
+                deleteOnExit()
+            }
+        val reader =
+            BufferedReader(
+                StringReader("||allowed-by-ruleset.com^\n||blocked-offheap.com^\n"),
+            )
+        RuleCompiler.compileStreamsToBinaryFile(listOf(reader), tempFile)
+
+        val offHeapEngine =
+            OffHeapRuleEngine().apply {
+                reloadFromFile(tempFile)
+            }
+        val compiledRules =
+            CompiledRuleSet(
+                listOf(
+                    DnsRule(
+                        RuleAction.ALLOW,
+                        RuleKind.SUFFIX,
+                        "allowed-by-ruleset.com",
+                        BlockingCategory.AD,
+                    ),
+                ),
+            )
+        val detector =
+            AdDetector(
+                context = null,
+                compiledRules = compiledRules,
+                offHeapRuleEngine = offHeapEngine,
+            )
+
+        assertEquals(RuleAction.ALLOW, detector.matchRule("allowed-by-ruleset.com")?.action)
+        assertFalse(detector.isAdDomain("allowed-by-ruleset.com").first)
+        assertFalse(detector.isAdDomain("sub.allowed-by-ruleset.com").first)
+
+        assertEquals(RuleAction.BLOCK, detector.matchRule("blocked-offheap.com")?.action)
+        assertTrue(detector.isAdDomain("blocked-offheap.com").first)
+        assertTrue(detector.isAdDomain("sub.blocked-offheap.com").first)
     }
 }

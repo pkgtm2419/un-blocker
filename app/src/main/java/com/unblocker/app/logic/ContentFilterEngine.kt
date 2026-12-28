@@ -54,7 +54,7 @@ class ContentFilterEngine(
         if (com.unblocker.app.logic.rules.ExtensionRuleStore.ruleCount == 0) {
             com.unblocker.app.data.repository.ExtensionRepository
                 .getInstance(context)
-                .reloadActiveRules()
+                .ensureActiveRulesLoaded()
         }
     }
 

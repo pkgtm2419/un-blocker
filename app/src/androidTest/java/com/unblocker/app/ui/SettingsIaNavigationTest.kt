@@ -1,6 +1,12 @@
 package com.unblocker.app.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -11,8 +17,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.unblocker.app.R
 import com.unblocker.app.data.preferences.FilteringPreferences
 import com.unblocker.app.services.QuickStartManager
+import com.unblocker.app.ui.settings.OnDeviceLearningCard
 import com.unblocker.app.ui.settings.SettingsScreen
 import com.unblocker.app.ui.theme.UnblockerTheme
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,5 +81,87 @@ class SettingsIaNavigationTest {
         }
 
         composeRule.onNodeWithText(context.getString(R.string.settings_auto_boot_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingFiltersSectionNavigatesDirectlyToExtensions() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = FilteringPreferences.getInstance(context)
+        val qsm = QuickStartManager.getInstance(context)
+        var navigatedToExtensions = false
+
+        composeRule.setContent {
+            UnblockerTheme {
+                SettingsScreen(
+                    preferences = prefs,
+                    quickStartManager = qsm,
+                    onNavigateToExtensions = { navigatedToExtensions = true },
+                )
+            }
+        }
+
+        val filtersTitle = context.getString(R.string.settings_section_filters_title)
+        composeRule.onNodeWithText(filtersTitle).assertIsDisplayed().performClick()
+
+        assertTrue(navigatedToExtensions)
+    }
+
+    @Test
+    fun tappingLearningSectionNavigatesDirectlyToStatistics() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = FilteringPreferences.getInstance(context)
+        val qsm = QuickStartManager.getInstance(context)
+        var navigatedToStatistics = false
+
+        composeRule.setContent {
+            UnblockerTheme {
+                SettingsScreen(
+                    preferences = prefs,
+                    quickStartManager = qsm,
+                    onNavigateToExtensions = {},
+                    onNavigateToStatistics = { navigatedToStatistics = true },
+                )
+            }
+        }
+
+        val learningTitle = context.getString(R.string.settings_section_learning_title)
+        composeRule.onNodeWithText(learningTitle).assertIsDisplayed().performClick()
+
+        assertTrue(navigatedToStatistics)
+    }
+
+    @Test
+    fun onDeviceLearningCardDisplaysAgeAndTogglesBreakageWithoutStatsButton() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var latestBreakage = true
+
+        composeRule.setContent {
+            UnblockerTheme {
+                var breakage by remember { mutableStateOf(true) }
+                OnDeviceLearningCard(
+                    daysSinceInstall = 4,
+                    blockAnalyticsBreakage = breakage,
+                    onBlockAnalyticsBreakageChanged = { enabled ->
+                        breakage = enabled
+                        latestBreakage = enabled
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(context.getString(R.string.settings_learning_age, 4)).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.settings_stats_open_button))
+            .assertDoesNotExist()
+
+        composeRule
+            .onNodeWithText(context.getString(R.string.settings_learning_breakage_title))
+            .assertIsDisplayed()
+        composeRule
+            .onNode(isToggleable())
+            .assertIsOn()
+            .performClick()
+
+        assertFalse(latestBreakage)
     }
 }

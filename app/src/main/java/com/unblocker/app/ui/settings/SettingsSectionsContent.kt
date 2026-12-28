@@ -357,7 +357,34 @@ internal fun LearningSectionContent(
     onBlockAnalyticsBreakageChanged: (Boolean) -> Unit,
     onNavigateToStatistics: () -> Unit,
 ) {
-    SkeuomorphicCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+    OnDeviceLearningCard(
+        daysSinceInstall = daysSinceInstall,
+        blockAnalyticsBreakage = blockAnalyticsBreakage,
+        onBlockAnalyticsBreakageChanged = onBlockAnalyticsBreakageChanged,
+        modifier = Modifier.fillMaxWidth(),
+        onNavigateToStatistics = onNavigateToStatistics,
+    )
+}
+
+/**
+ * Displays the active on-device learning window age, Strict Analytics Blocking toggle,
+ * and an optional button to open the Protection Statistics dashboard.
+ *
+ * @param daysSinceInstall One-based age of the current on-device learning window.
+ * @param blockAnalyticsBreakage Whether strict analytics blocking is enabled.
+ * @param onBlockAnalyticsBreakageChanged Callback invoked when the toggle changes.
+ * @param modifier Layout modifier applied to the root card container.
+ * @param onNavigateToStatistics Optional callback showing the Statistics shortcut when non-null.
+ */
+@Composable
+internal fun OnDeviceLearningCard(
+    daysSinceInstall: Int,
+    blockAnalyticsBreakage: Boolean,
+    onBlockAnalyticsBreakageChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    onNavigateToStatistics: (() -> Unit)? = null,
+) {
+    SkeuomorphicCard(modifier = modifier, shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -390,18 +417,20 @@ internal fun LearningSectionContent(
                 onCheckedChange = onBlockAnalyticsBreakageChanged,
             )
 
-            OutlinedButton(
-                onClick = onNavigateToStatistics,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(imageVector = Icons.Default.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.settings_stats_open_button),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+            if (onNavigateToStatistics != null) {
+                OutlinedButton(
+                    onClick = onNavigateToStatistics,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(imageVector = Icons.Default.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_stats_open_button),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

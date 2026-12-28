@@ -37,6 +37,14 @@ class DeepLinkParserTest {
             DeepLinkParser.parse("unblocker://settings/privacy"),
         )
         assertEquals(
+            DeepLinkResult.Matched(AppRoute.Extensions),
+            DeepLinkParser.parse("unblocker://settings/filters"),
+        )
+        assertEquals(
+            DeepLinkResult.Matched(AppRoute.Statistics),
+            DeepLinkParser.parse("unblocker://settings/learning"),
+        )
+        assertEquals(
             DeepLinkResult.Matched(AppRoute.Exceptions),
             DeepLinkParser.parse("unblocker://exceptions"),
         )

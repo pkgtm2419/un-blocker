@@ -293,6 +293,7 @@ fun MainScreen(
                 composable(route = AppRoute.Statistics.pattern) {
                     StatisticsScreen(
                         onNavigateBack = { navController.popBackStack() },
+                        preferences = preferences,
                     )
                 }
 

@@ -5,7 +5,7 @@ import com.unblocker.app.domain.model.BlockingCategory
 import com.unblocker.app.logic.rules.*
 
 /**
- * Matches overlay, extension, off-heap and compiled DNS advertising rules in that order.
+ * Matches overlay, extension, compiled DNS and off-heap advertising rules in that order.
  *
  * @param context Asset context, or null to use seed rules.
  * @param compiledRules Optional rules converted to the binary matcher.
@@ -23,6 +23,9 @@ class AdDetector(
      * instead of a linear list scan on every query.
      */
     private val overlay = HashSet<String>()
+
+    @Volatile
+    private var hasOverlay = false
     private val admission: RuleAdmission = DefaultRuleAdmission()
     private val activeRuleSet: RuleSet by lazy {
         ruleSet ?: compiledRules?.toRuleSet() ?: if (context != null) RuleSetHolder.get(context) else fallbackRuleSet()
@@ -33,10 +36,13 @@ class AdDetector(
      *
      * @param domain User-entered domain; invalid or unsafe entries are ignored.
      */
-    @Synchronized fun addDomain(domain: String) {
+    fun addDomain(domain: String) {
         DomainName.normalizeUserEntry(domain)?.let {
             if (admission.check(RuleAction.BLOCK, RuleKind.SUFFIX, it) == null) {
-                overlay.add(it)
+                synchronized(overlay) {
+                    overlay.add(it)
+                    hasOverlay = true
+                }
             }
         }
     }
@@ -49,28 +55,34 @@ class AdDetector(
      */
     fun matchRule(domain: String): DnsRule? {
         val normalized = DomainName.normalize(domain) ?: return null
-        synchronized(overlay) {
-            // 1. User overlay: exact and suffix match
-            if (normalized in overlay) return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, normalized, BlockingCategory.AD)
-            // 2. Parent suffix walk for overlay rules
-            var dot = normalized.indexOf('.')
-            while (dot != -1) {
-                val nextDot = normalized.indexOf('.', dot + 1)
-                if (nextDot == -1) break
-                val parentSuffix = normalized.substring(dot + 1)
-                if (parentSuffix in overlay) {
-                    return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, parentSuffix, BlockingCategory.AD)
+        if (hasOverlay) {
+            synchronized(overlay) {
+                // 1. User overlay: exact and suffix match
+                if (normalized in overlay) {
+                    return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, normalized, BlockingCategory.AD)
                 }
-                dot = nextDot
+                // 2. Parent suffix walk for overlay rules
+                var dot = normalized.indexOf('.')
+                while (dot != -1) {
+                    val nextDot = normalized.indexOf('.', dot + 1)
+                    if (nextDot == -1) break
+                    val parentSuffix = normalized.substring(dot + 1)
+                    if (parentSuffix in overlay) {
+                        return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, parentSuffix, BlockingCategory.AD)
+                    }
+                    dot = nextDot
+                }
             }
         }
         ExtensionRuleStore.matchRule(normalized)?.let { return it }
-        if (offHeapRuleEngine != null && offHeapRuleEngine.isLoaded() &&
+        activeRuleSet.match(normalized)?.let { return it }
+        if (offHeapRuleEngine != null &&
+            offHeapRuleEngine.isLoaded() &&
             offHeapRuleEngine.isDomainBlocked(normalized)
         ) {
             return DnsRule(RuleAction.BLOCK, RuleKind.SUFFIX, normalized, BlockingCategory.AD)
         }
-        return activeRuleSet.match(domain)
+        return null
     }
 
     /**
@@ -97,8 +109,16 @@ class AdDetector(
     /**
      * Returns the sum of source rule counts, including overlaps between sources.
      */
-    @Synchronized fun getDomainCount(): Int =
-        activeRuleSet.ruleCount + overlay.size + ExtensionRuleStore.ruleCount + (offHeapRuleEngine?.ruleCount() ?: 0)
+    fun getDomainCount(): Int {
+        val overlayCount =
+            if (hasOverlay) {
+                synchronized(overlay) { overlay.size }
+            } else {
+                0
+            }
+        return activeRuleSet.ruleCount + overlayCount + ExtensionRuleStore.ruleCount +
+            (offHeapRuleEngine?.ruleCount() ?: 0)
+    }
 
     /**
      * Provides seed domains used when compiled assets are unavailable.

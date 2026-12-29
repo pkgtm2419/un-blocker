@@ -12,6 +12,25 @@ Versioning follows the `versionName` / `versionCode` declared in `app/build.grad
 
 ---
 
+## [3.1.0] - 2026-12-30
+
+### Added
+
+- **Screen Capture Protection (`FLAG_SECURE`) Toggle**: Added a dedicated Screen Capture Protection (`FLAG_SECURE`) toggle on the Home screen to prevent screenshots and screen recordings across app windows.
+- **APK Installability Diagnostic Script (`scripts/verify-apk-installability.sh`)**: Added executable pre-install diagnostics validating `aapt2` badging (`targetSdkVersion >= 23`, non-`testOnly`, `arm64-v8a` ABI coverage), 16 KiB `zipalign` alignment, and `apksigner` v2/v3 signing (with `--allow-unsigned` support), accompanied by `scripts/tests/test-verify-apk-installability.sh`.
+
+### Changed
+
+- **One-Tap Direct Navigation & Integrated Learning Controls**: Added one-tap direct navigation for Filter Lists & Extensions and On-Device Learning & Stats, with Learning controls integrated directly into Statistics.
+- **Build & Android 12–14+ Installability Hardening**: Updated Espresso to `3.7.0`, enabled explicit v2/v3 APK signing (`enableV1Signing = false`, `enableV2Signing = true`, `enableV3Signing = true`), and standardized `ub-blocker-<version>-unsigned.apk` and `ub-blocker-<version>-releaseTest.apk` output naming in `app/build.gradle.kts`.
+
+### Fixed
+
+- **Engine & Rule-Evaluation Reliability**: Fixed `AdDetector` rule precedence and overlay lock fast-path handling, added an `OffHeapRuleEngine` multi-label TLD guard, and added cold-start parse coalescing.
+- **VPN Tunnel & Pause State Sync**: Added `UnblockerVpnService` `TunnelRunCoordinator` rebuild guard, synchronized query-logging pause state, added `ON_RESUME` posture refresh, and fixed timed-pause UI expiry.
+
+---
+
 ## [3.0.0] - 2026-11-29
 
 ### Added
@@ -189,7 +208,9 @@ Completed in five phases. All phases verified per `.gsd/ROADMAP.md`.
 
 ---
 
-[Unreleased]: https://github.com/pkgtm2419/un-blocker/compare/v2.7.2...HEAD
+[Unreleased]: https://github.com/pkgtm2419/un-blocker/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/pkgtm2419/un-blocker/compare/v3.0.0...v3.1.0
+[3.0.0]: https://github.com/pkgtm2419/un-blocker/compare/v2.7.2...v3.0.0
 [2.7.2]: https://github.com/pkgtm2419/un-blocker/compare/v2.7.1...v2.7.2
 [2.7.1]: https://github.com/pkgtm2419/un-blocker/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/pkgtm2419/un-blocker/compare/v2.6.1...v2.7.0

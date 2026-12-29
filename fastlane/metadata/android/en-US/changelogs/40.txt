@@ -1,0 +1,7 @@
+v3.1.0 (versionCode 40) — Privacy Controls, Navigation & Reliability Hardening
+
+Highlights in v3.1.0:
+• Screen Capture Protection: Dedicated FLAG_SECURE toggle on the Home screen to block screenshots and screen recordings across app windows
+• Streamlined Navigation: One-tap direct navigation for Filter Lists & Extensions and On-Device Learning & Stats, with Learning controls integrated into Statistics
+• Engine & VPN Reliability: AdDetector rule precedence and overlay-lock fast-path, OffHeapRuleEngine multi-label TLD guard, cold-start parse coalescing, UnblockerVpnService TunnelRunCoordinator rebuild guard, query-logging pause sync, ON_RESUME posture refresh, and timed-pause UI expiry
+• Build & Android 12–14+ Installability: Espresso 3.7.0 instrumentation update, explicit APK v2/v3 signing, unsigned/releaseTest APK naming, and verify-apk-installability.sh diagnostic checks

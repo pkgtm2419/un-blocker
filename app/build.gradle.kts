@@ -52,8 +52,8 @@ android {
         applicationId = "com.unblocker.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 39
-        versionName = "3.0.0"
+        versionCode = 40
+        versionName = "3.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -68,6 +68,9 @@ android {
                 storePassword = stableTestKeystorePassword
                 keyAlias = stableTestKeyAlias
                 keyPassword = stableTestKeyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
         if (hasReleaseSigning) {
@@ -76,6 +79,9 @@ android {
                 storePassword = releaseKeystorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -163,9 +169,15 @@ androidComponents {
     }
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            val vName = output.versionName.orNull ?: "3.0.0"
+            val vName = output.versionName.orNull ?: "3.1.0"
+            val outputFileName =
+                when {
+                    variant.buildType == "release" && !hasReleaseSigning -> "ub-blocker-$vName-unsigned.apk"
+                    variant.buildType == "releaseTest" -> "ub-blocker-$vName-releaseTest.apk"
+                    else -> "ub-blocker-$vName.apk"
+                }
             (output as? com.android.build.api.variant.impl.VariantOutputImpl)?.outputFileName?.set(
-                "ub-blocker-$vName.apk",
+                outputFileName,
             )
         }
     }

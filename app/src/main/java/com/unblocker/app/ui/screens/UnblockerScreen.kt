@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -75,7 +76,8 @@ import com.unblocker.app.ui.theme.rememberVpnStateColors
 import kotlinx.coroutines.delay
 
 /**
- * Renders the home shield start/stop control and adult-domain filtering toggle.
+ * Renders the home shield start/stop control, adult-domain filtering toggle,
+ * and screen capture protection toggle.
  *
  * @param preferences Source of filtering state and destination for user preference changes.
  * @param quickStartManager Service status source and stop controller.
@@ -101,6 +103,7 @@ fun UnblockerScreen(
     val isRunning = serviceStatus == ServiceStatus.RUNNING
 
     val adultBlockingEnabled by preferences.adultBlockingEnabled.collectAsState()
+    val screenProtectionEnabled by preferences.screenProtectionEnabled.collectAsState()
     val pausedUntil by preferences.pausedUntil.collectAsState()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -545,6 +548,60 @@ fun UnblockerScreen(
                                 SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
                                     checkedTrackColor = AdultBlockedPurple,
+                                    uncheckedThumbColor = if (isDark) Slate400 else Color(0xFF64748B),
+                                    uncheckedTrackColor = if (isDark) Slate800 else Color(0xFFE2E8F0),
+                                ),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 4. SCREEN CAPTURE PROTECTION TOGGLE
+                SkeuomorphicCard(
+                    modifier = Modifier.widthIn(max = 420.dp),
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {},
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PrivacyTip,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.home_screen_protection_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.home_screen_protection_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Switch(
+                            checked = screenProtectionEnabled,
+                            onCheckedChange = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                preferences.setScreenProtectionEnabled(enabled)
+                            },
+                            colors =
+                                SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
                                     uncheckedThumbColor = if (isDark) Slate400 else Color(0xFF64748B),
                                     uncheckedTrackColor = if (isDark) Slate800 else Color(0xFFE2E8F0),
                                 ),

@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -44,16 +45,21 @@ class MainActivity : ComponentActivity() {
         captureDeepLink(intent)
 
         val app = application as UnblockerApplication
+        applyScreenProtection(app.preferences.screenProtectionEnabled.value)
         val startInOnboardingInitial = !app.preferences.onboardingCompleted.value && pendingDeepLink.value == null
 
         setContent {
             val deepLinkUri by pendingDeepLink.collectAsState()
             val hideFromRecents by app.preferences.hideFromRecents.collectAsState()
+            val screenProtectionEnabled by app.preferences.screenProtectionEnabled.collectAsState()
             val themeMode by app.preferences.themeMode.collectAsState()
             val dynamicColorEnabled by app.preferences.dynamicColorEnabled.collectAsState()
             val accentPalette by app.preferences.accentPalette.collectAsState()
             LaunchedEffect(hideFromRecents) {
                 applyHideFromRecents(hideFromRecents)
+            }
+            LaunchedEffect(screenProtectionEnabled) {
+                applyScreenProtection(screenProtectionEnabled)
             }
             UnblockerTheme(
                 themeMode = themeMode,
@@ -91,12 +97,21 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val app = application as UnblockerApplication
         applyHideFromRecents(app.preferences.hideFromRecents.value)
+        applyScreenProtection(app.preferences.screenProtectionEnabled.value)
     }
 
     private fun applyHideFromRecents(excluded: Boolean) {
         val am = getSystemService(ACTIVITY_SERVICE) as? ActivityManager ?: return
         runCatching {
             am.appTasks.forEach { task -> task.setExcludeFromRecents(excluded) }
+        }
+    }
+
+    private fun applyScreenProtection(enabled: Boolean) {
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 

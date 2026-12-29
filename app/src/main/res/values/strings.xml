@@ -65,6 +65,8 @@
     <string name="home_adult_block_title">Block 18+ Content</string>
     <string name="home_adult_badge">Adult</string>
     <string name="home_adult_block_subtitle">Filter adult websites &amp; explicit domains</string>
+    <string name="home_screen_protection_title">Screen Capture Protection</string>
+    <string name="home_screen_protection_subtitle">Blocks screenshots, screen recording, and Recents previews while Un-Blocker is open</string>
 
     <!-- Filtering tier card -->
     <string name="tier_card_title">Protection Level</string>

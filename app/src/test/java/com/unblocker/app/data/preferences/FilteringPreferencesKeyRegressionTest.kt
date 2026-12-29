@@ -17,18 +17,7 @@ class FilteringPreferencesKeyRegressionTest {
     @Test
     fun settersPersistUnderExactLegacyPreferenceKeys() {
         val backingPrefs = InMemorySharedPreferences()
-        val fakeContext =
-            object : ContextWrapper(null) {
-                override fun getApplicationContext(): Context = this
-
-                override fun getSharedPreferences(
-                    name: String?,
-                    mode: Int,
-                ): SharedPreferences {
-                    assertEquals("unblocker_preferences", name)
-                    return backingPrefs
-                }
-            }
+        val fakeContext = createFakeContext(backingPrefs)
 
         val store = FilteringPreferences(fakeContext)
         store.setAdBlockingEnabled(false)
@@ -45,6 +34,7 @@ class FilteringPreferencesKeyRegressionTest {
         store.setBlockAnalyticsBreakage(false)
         store.setIsolatedSession(active = true, targetPackage = "com.example.app")
         store.setExcludedPackages(setOf("com.example.bank"))
+        store.setScreenProtectionEnabled(true)
         store.setOnboardingCompleted(true)
         store.setAutoPauseOnWifi(true)
         store.setAutoPauseOnCellular(true)
@@ -70,6 +60,7 @@ class FilteringPreferencesKeyRegressionTest {
         assertTrue(data["isolated_session_active"] as Boolean)
         assertEquals("com.example.app", data["isolated_session_package"])
         assertEquals(setOf("com.example.bank"), data["excluded_packages"])
+        assertTrue(data["screen_protection_enabled"] as Boolean)
         assertTrue(data["onboarding_completed"] as Boolean)
         assertTrue(data["auto_pause_wifi"] as Boolean)
         assertTrue(data["auto_pause_cellular"] as Boolean)
@@ -79,6 +70,42 @@ class FilteringPreferencesKeyRegressionTest {
         assertEquals("hi", data["app_language"])
         assertTrue((data["paused_until"] as Long) > 0L)
     }
+
+    @Test
+    fun screenProtectionEnabledDefaultsToFalseAndPersistsAcrossInstances() {
+        val backingPrefs = InMemorySharedPreferences()
+        val fakeContext = createFakeContext(backingPrefs)
+
+        val initialStore = FilteringPreferences(fakeContext)
+        assertFalse(initialStore.screenProtectionEnabled.value)
+
+        initialStore.setScreenProtectionEnabled(true)
+        assertTrue(initialStore.screenProtectionEnabled.value)
+        assertTrue(backingPrefs.snapshot()["screen_protection_enabled"] as Boolean)
+
+        val reloadedStore = FilteringPreferences(fakeContext)
+        assertTrue(reloadedStore.screenProtectionEnabled.value)
+
+        reloadedStore.setScreenProtectionEnabled(false)
+        assertFalse(reloadedStore.screenProtectionEnabled.value)
+        assertFalse(backingPrefs.snapshot()["screen_protection_enabled"] as Boolean)
+
+        val finalStore = FilteringPreferences(fakeContext)
+        assertFalse(finalStore.screenProtectionEnabled.value)
+    }
+
+    private fun createFakeContext(backingPrefs: SharedPreferences): Context =
+        object : ContextWrapper(null) {
+            override fun getApplicationContext(): Context = this
+
+            override fun getSharedPreferences(
+                name: String?,
+                mode: Int,
+            ): SharedPreferences {
+                assertEquals("unblocker_preferences", name)
+                return backingPrefs
+            }
+        }
 
     private class InMemorySharedPreferences : SharedPreferences {
         private val map = linkedMapOf<String, Any?>()

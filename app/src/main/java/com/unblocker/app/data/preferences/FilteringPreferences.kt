@@ -565,6 +565,25 @@ class FilteringPreferences(
         _hideFromRecents.value = hidden
     }
 
+    private val _screenProtectionEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_SCREEN_PROTECTION_ENABLED, false))
+
+    /**
+     * Whether MainActivity applies `FLAG_SECURE` to block screenshots, screen recording,
+     * and non-secure display capture.
+     */
+    val screenProtectionEnabled: StateFlow<Boolean> = _screenProtectionEnabled.asStateFlow()
+
+    /**
+     * Persists and publishes whether window screen protection (`FLAG_SECURE`) is enabled.
+     *
+     * @param enabled True to block screenshots and screen capture; false to allow them.
+     */
+    fun setScreenProtectionEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SCREEN_PROTECTION_ENABLED, enabled).apply()
+        _screenProtectionEnabled.value = enabled
+    }
+
     private val _automationEnabled = MutableStateFlow(prefs.getBoolean(KEY_AUTOMATION_ENABLED, false))
 
     /**
@@ -707,6 +726,7 @@ class FilteringPreferences(
         private const val KEY_ISOLATED_SESSION_PACKAGE = "isolated_session_package"
         private const val KEY_EXCLUDED_PACKAGES = "excluded_packages"
         private const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
+        private const val KEY_SCREEN_PROTECTION_ENABLED = "screen_protection_enabled"
         private const val KEY_AUTOMATION_ENABLED = "automation_enabled"
         private const val KEY_AUTOMATION_TOKEN = "automation_token"
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"

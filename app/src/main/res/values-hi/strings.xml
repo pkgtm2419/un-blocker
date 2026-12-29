@@ -66,6 +66,8 @@
     <string name="home_adult_block_title">18+ सामग्री ब्लॉक करें</string>
     <string name="home_adult_badge">वयस्क</string>
     <string name="home_adult_block_subtitle">वयस्क वेबसाइट और स्पष्ट डोमेन फ़िल्टर करें</string>
+    <string name="home_screen_protection_title">स्क्रीन कैप्चर सुरक्षा</string>
+    <string name="home_screen_protection_subtitle">Un-Blocker खुला होने पर स्क्रीनशॉट, स्क्रीन रिकॉर्डिंग और रीसेंट पूर्वावलोकन को ब्लॉक करता है</string>
 
     <!-- Filtering tier card -->
     <string name="tier_card_title">सुरक्षा स्तर</string>
